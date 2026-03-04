@@ -33,7 +33,7 @@ There are two ways to open the Neomagit status buffer:
 
 The status buffer will open, showing your repository state organized in sections:
 
-```
+```text
 Head:     main (abc1234)
 Merge:    origin/main
 Push:     origin/main
@@ -80,7 +80,7 @@ To stage only part of a file:
 3. Move to a specific hunk
 4. Press `s` to stage just that hunk
 
-```
+```diff
 Unstaged changes (1)
 ▾ modified  lua/config.lua
   @@ -10,7 +10,8 @@ local defaults = {
@@ -106,7 +106,7 @@ Once you've staged your changes:
   <Step title="Open the commit popup">
     Press `c` to open the commit popup. You'll see options like:
     
-    ```
+    ```text
     Commit
     c  commit
     a  amend
@@ -122,7 +122,7 @@ Once you've staged your changes:
   <Step title="Write commit message">
     Write your commit message in the editor:
     
-    ```
+    ```text
     Add new configuration options
 
     - Added signs configuration
@@ -155,7 +155,7 @@ Press P
 
 For more control, press `p` (lowercase) to open the push/pull popup:
 
-```
+```text
 Push/Pull
 P  push
 U  pull
@@ -176,7 +176,7 @@ To see what you're about to commit:
 2. Press `<Tab>` to expand and view the diff inline
 3. The diff shows added lines (`+`) and removed lines (`-`)
 
-```
+```diff
 Staged changes (1)
 ▾ modified  README.md
   @@ -5,3 +5,5 @@ Neomagit is a Git interface for Neovim

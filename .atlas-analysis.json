@@ -1,0 +1,91 @@
+{
+  "projectType": "general",
+  "projectName": "Neomagit",
+  "projectDescription": "A Neovim Git plugin inspired by Magit with section-based workflows",
+  "theme": "aspen",
+  "primaryColor": "#7aa2f7",
+  "lightColor": "#bb9af7",
+  "darkColor": "#565f89",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get Started",
+        "pages": [
+          "introduction",
+          "installation",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "Core Concepts",
+        "pages": [
+          "concepts/status-buffer",
+          "concepts/sections",
+          "concepts/workflows"
+        ]
+      },
+      {
+        "group": "Guides",
+        "pages": [
+          "guides/staging",
+          "guides/commits",
+          "guides/branches",
+          "guides/remotes",
+          "guides/stash",
+          "guides/fetch-push-pull",
+          "guides/rebase",
+          "guides/advanced-operations"
+        ]
+      },
+      {
+        "group": "Configuration",
+        "pages": [
+          "configuration/setup",
+          "configuration/keymaps",
+          "configuration/ui-customization",
+          "configuration/highlights"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "reference/commands",
+          "reference/api",
+          "reference/highlight-groups"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Section-based status buffer with fold/unfold support",
+    "Stage, unstage, and discard files and hunks",
+    "Commit workflows (commit, amend, fixup, squash)",
+    "Branch management and flows",
+    "Remote management (add, set-url, rename, remove)",
+    "Stash operations with advanced options",
+    "Fetch, push, pull with upstream awareness",
+    "Tracking sections (Unpulled/Unmerged)",
+    "Rebase, cherry-pick, revert, and reset operations",
+    "Worktree and submodule visibility",
+    "Async Git operations with queuing",
+    "Customizable UI styles (Magit or Classic)",
+    "Extensive highlight group customization"
+  ],
+  "publicApiSurface": [
+    "require('neomagit').setup(opts)",
+    "require('neomagit').open(opts)",
+    "require('neomagit').refresh()",
+    "require('neomagit').run(action, opts)",
+    ":Neomagit",
+    ":NeomagitLog",
+    ":NeomagitBranch",
+    ":NeomagitRemote",
+    ":NeomagitStash",
+    ":NeomagitFetch",
+    ":NeomagitPull",
+    ":NeomagitPush",
+    ":NeomagitRebase",
+    ":NeomagitCherryPick",
+    ":NeomagitRefresh"
+  ]
+}

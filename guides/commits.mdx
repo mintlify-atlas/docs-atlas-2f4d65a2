@@ -1,0 +1,280 @@
+---
+title: Committing Changes
+description: Create commits, amend, fixup, and squash with Neomagit
+---
+
+Neomagit provides a powerful commit workflow with support for standard commits, amendments, fixups, and squash commits.
+
+## Commit Popup
+
+Press `c` to open the commit popup menu with all commit options.
+
+<Steps>
+  <Step title="Open commit popup">
+    From the Neomagit status buffer, press `c` to open the commit action selector.
+  </Step>
+
+  <Step title="Choose commit type">
+    Select from:
+    - **Commit**: Create a new commit
+    - **Amend**: Modify the last commit
+    - **Amend (no edit)**: Amend without changing the message
+    - **Fixup**: Create a fixup commit
+    - **Squash**: Create a squash commit
+  </Step>
+
+  <Step title="Enter details">
+    Provide the commit message or select the target commit.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:440
+function M.commit_popup()
+  local items = {
+    { label = "Commit", action = "commit" },
+    { label = "Amend", action = "amend" },
+    { label = "Amend (no edit)", action = "amend_no_edit" },
+    { label = "Fixup", action = "fixup" },
+    { label = "Squash", action = "squash" },
+  }
+  -- ...
+end
+```
+
+## Quick Commit
+
+For faster commits, press `C` (capital C) to create a commit without opening the popup.
+
+<Steps>
+  <Step title="Press C">
+    From the status buffer, press `C` for quick commit.
+  </Step>
+
+  <Step title="Enter message">
+    Type your commit message and press Enter.
+  </Step>
+
+  <Step title="Commit created">
+    The commit is created immediately with your staged changes.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:494
+function M.commit_quick()
+  transient.input("Commit message: ", "", function(msg)
+    if msg and msg ~= "" then
+      run_serial(session, { "commit", "-m", msg }, nil, "Commit created")
+    end
+  end)
+end
+```
+
+## Commit Workflow
+
+A typical commit workflow in Neomagit:
+
+<Steps>
+  <Step title="Stage your changes">
+    Use `s` to stage files or hunks you want to commit.
+  </Step>
+
+  <Step title="Quick commit">
+    Press `C` for a quick commit.
+  </Step>
+
+  <Step title="Write message">
+    Enter a descriptive commit message following your project's conventions.
+  </Step>
+
+  <Step title="Verify">
+    Press `g` to refresh and verify your commit appears in "Recent commits".
+  </Step>
+</Steps>
+
+## Amend Commits
+
+Amend allows you to modify the last commit. This is useful for fixing typos, adding forgotten changes, or updating the commit message.
+
+### Amend with Message Edit
+
+<Steps>
+  <Step title="Stage additional changes">
+    If you want to add more changes, stage them with `s`.
+  </Step>
+
+  <Step title="Open commit popup">
+    Press `c` to open the commit popup.
+  </Step>
+
+  <Step title="Select Amend">
+    Choose "Amend" from the menu.
+  </Step>
+
+  <Step title="Update message">
+    Enter a new commit message, or leave blank to keep the existing one.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:465
+elseif choice.action == "amend" then
+  transient.input("Amend message (leave blank to keep existing): ", "", function(msg)
+    if msg and msg ~= "" then
+      run_serial(session, { "commit", "--amend", "-m", msg }, nil, "Commit amended")
+    else
+      run_serial(session, { "commit", "--amend", "--no-edit" }, nil, "Commit amended")
+    end
+  end)
+end
+```
+
+### Amend Without Editing
+
+To quickly amend without changing the message:
+
+<Steps>
+  <Step title="Stage changes">
+    Stage any additional changes you want to include.
+  </Step>
+
+  <Step title="Amend no edit">
+    Press `c`, then select "Amend (no edit)" from the popup.
+  </Step>
+
+  <Step title="Changes added">
+    Your staged changes are added to the last commit without modifying the message.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:473
+elseif choice.action == "amend_no_edit" then
+  run_serial(session, { "commit", "--amend", "--no-edit" }, nil, "Commit amended")
+end
+```
+
+## Fixup Commits
+
+Fixup commits are special commits meant to be squashed during an interactive rebase.
+
+<Steps>
+  <Step title="Stage your fixes">
+    Stage the changes that fix an earlier commit.
+  </Step>
+
+  <Step title="Create fixup">
+    Press `c` and select "Fixup" from the popup.
+  </Step>
+
+  <Step title="Choose target commit">
+    Select the commit to fix from the recent commits list, or enter a commit hash manually.
+  </Step>
+
+  <Step title="Fixup created">
+    A fixup commit is created with the message `fixup! <original commit message>`.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:475
+elseif choice.action == "fixup" then
+  choose_commit(session, "Fixup target:", function(hash)
+    run_serial(session, { "commit", "--fixup", hash }, nil, "Fixup commit created")
+  end)
+end
+```
+
+Example:
+```bash
+# Recent commits
+1. abc123 Add user authentication
+2. def456 Update README
+
+# After creating fixup for abc123
+1. fixup! Add user authentication  # <- Your fixup
+2. abc123 Add user authentication
+3. def456 Update README
+```
+
+## Squash Commits
+
+Squash commits combine changes from multiple commits into one.
+
+<Steps>
+  <Step title="Stage changes">
+    Stage the changes you want to squash into an earlier commit.
+  </Step>
+
+  <Step title="Create squash">
+    Press `c` and select "Squash" from the popup.
+  </Step>
+
+  <Step title="Choose target">
+    Select the commit to squash into from the list.
+  </Step>
+
+  <Step title="Add message (optional)">
+    Enter an optional squash commit message. This will be combined with the target's message during rebase.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:479
+elseif choice.action == "squash" then
+  choose_commit(session, "Squash target:", function(hash)
+    transient.input("Squash commit message (optional): ", "", function(msg)
+      local args = { "commit", "--squash", hash }
+      if msg and msg ~= "" then
+        table.insert(args, "-m")
+        table.insert(args, msg)
+      end
+      run_serial(session, args, nil, "Squash commit created")
+    end)
+  end)
+end
+```
+
+## Commit Selection Helper
+
+When creating fixup or squash commits, Neomagit provides an intelligent commit selector:
+
+```lua
+-- Implementation from actions/core.lua:73
+function choose_commit(session, prompt, cb)
+  local recent = (session.snapshot and session.snapshot.recent) or {}
+  local items = {}
+  for _, commit in ipairs(recent) do
+    table.insert(items, { label = commit.hash .. " " .. commit.subject, hash = commit.hash })
+  end
+  table.insert(items, { label = "Enter commit hash manually", manual = true })
+  -- ...
+end
+```
+
+You can:
+- Select from recent commits shown in the status buffer
+- Enter a commit hash manually
+- Reference commits by branch names or tags
+
+## Keybindings Reference
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `c` | Commit popup | Open commit action menu |
+| `C` | Quick commit | Create commit with message prompt |
+
+## Best Practices
+
+<Card title="Commit Message Tips" icon="lightbulb">
+  - Write clear, descriptive commit messages
+  - Use the imperative mood ("Add feature" not "Added feature")
+  - Keep the first line under 50 characters
+  - Use fixup commits for small corrections
+  - Squash related commits before pushing
+</Card>
+
+<Warning>
+  Amending, fixup, and squash commits change Git history. Only use these on commits that haven't been pushed, or coordinate with your team before rewriting shared history.
+</Warning>

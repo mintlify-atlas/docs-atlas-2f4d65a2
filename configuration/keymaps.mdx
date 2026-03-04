@@ -1,0 +1,203 @@
+---
+title: Keymaps
+description: Default keymaps and custom keymap configuration
+---
+
+## Global Keymaps
+
+When `keymaps = "default"` in your setup, Neomagit registers the following global keymap:
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `<leader>gg` | Open Neomagit | Opens the status buffer for the current repository |
+
+## Status Buffer Keymaps
+
+These keymaps are always available in the Neomagit status buffer:
+
+### Navigation & Interface
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `q` | Close | Close the status buffer |
+| `g` | Refresh | Refresh the status view |
+| `<Tab>` | Toggle fold | Fold/unfold the section under cursor |
+| `?` | Toggle help | Show/hide keymap help |
+| `l` | Full log | Open full log view |
+
+### File Operations
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `s` | Stage | Stage file or hunk under cursor |
+| `u` | Unstage | Unstage file or hunk under cursor |
+| `x` | Discard | Discard unstaged changes (file or hunk) |
+
+### Commit Operations
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `c` | Commit popup | Open commit options popup |
+| `C` | Quick commit | Quick commit (skip popup) |
+
+### Branch Operations
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `b` | Branch popup | Open branch management popup |
+
+### Remote Operations
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `m` | Remote popup | Open remote management popup |
+| `O` | Quick add remote | Quick add remote (skip popup) |
+
+### Sync Operations
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `f` | Fetch popup | Open fetch options popup |
+| `p` | Push/Pull popup | Open push/pull options popup |
+| `P` | Quick push | Quick push to upstream |
+| `U` | Quick pull | Quick pull from upstream |
+
+### Advanced Operations
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `z` | Stash popup | Open stash management popup |
+| `r` | Rebase popup | Open rebase options popup |
+| `A` | Cherry-pick popup | Open cherry-pick options popup |
+| `v` | Revert popup | Open revert options popup |
+| `R` | Reset popup | Open reset options popup |
+
+## Disabling Default Keymaps
+
+To disable the global `<leader>gg` keymap, set `keymaps = "none"`:
+
+```lua
+require("neomagit").setup({
+  keymaps = "none",
+})
+```
+
+With this configuration, you'll need to manually create a keymap to open Neomagit.
+
+## Custom Global Keymaps
+
+You can define your own keymaps to open Neomagit or trigger specific actions:
+
+### Custom Open Keymap
+
+```lua
+require("neomagit").setup({
+  keymaps = "none", -- Disable default keymap
+})
+
+-- Set your own keymap
+vim.keymap.set("n", "<leader>gs", function()
+  require("neomagit").open()
+end, { desc = "Open Neomagit" })
+```
+
+### Multiple Custom Keymaps
+
+```lua
+require("neomagit").setup({
+  keymaps = "none",
+})
+
+local neomagit = require("neomagit")
+
+-- Open status
+vim.keymap.set("n", "<leader>gs", neomagit.open, { desc = "Git status" })
+
+-- Refresh status
+vim.keymap.set("n", "<leader>gr", neomagit.refresh, { desc = "Git refresh" })
+
+-- Open with custom cwd
+vim.keymap.set("n", "<leader>gS", function()
+  neomagit.open({ cwd = vim.fn.getcwd() })
+end, { desc = "Git status (cwd)" })
+```
+
+### Triggering Actions Programmatically
+
+You can use `require("neomagit").run()` to trigger specific actions:
+
+```lua
+local neomagit = require("neomagit")
+
+-- Quick commit
+vim.keymap.set("n", "<leader>gc", function()
+  neomagit.run("commit", { open = true })
+end, { desc = "Git commit" })
+
+-- Quick push
+vim.keymap.set("n", "<leader>gp", function()
+  neomagit.run("push", { open = true })
+end, { desc = "Git push" })
+
+-- Quick pull
+vim.keymap.set("n", "<leader>gP", function()
+  neomagit.run("pull", { open = true })
+end, { desc = "Git pull" })
+```
+
+## Available Actions
+
+The following actions can be used with `require("neomagit").run(action, opts)`:
+
+| Action | Description |
+|--------|-------------|
+| `"stage"` | Stage file or hunk under cursor |
+| `"unstage"` | Unstage file or hunk under cursor |
+| `"discard"` | Discard changes under cursor |
+| `"commit"` | Open commit popup |
+| `"branch"` | Open branch popup |
+| `"remote"` | Open remote popup |
+| `"stash"` | Open stash popup |
+| `"fetch"` | Open fetch popup |
+| `"push"` | Quick push |
+| `"pull"` | Quick pull |
+| `"pushpull"` | Open push/pull popup |
+| `"rebase"` | Open rebase popup |
+| `"cherry_pick"` | Open cherry-pick popup |
+| `"revert"` | Open revert popup |
+| `"reset"` | Open reset popup |
+| `"log"` | Open full log view |
+
+### Options
+
+When calling `run(action, opts)`, you can pass options:
+
+<ParamField path="open" type="boolean" default="false">
+  If `true`, opens the status buffer before running the action (if not already open).
+</ParamField>
+
+<ParamField path="cwd" type="string">
+  Custom working directory for the Git repository.
+</ParamField>
+
+## Custom Status Buffer Keymaps
+
+Status buffer keymaps are hardcoded in `/home/daytona/workspace/source/lua/neomagit/ui/status.lua:800-872`. To customize them, you would need to:
+
+1. Fork the plugin
+2. Modify the `attach_keymaps()` function
+3. Update the keymaps to your preference
+
+Alternatively, you can use autocommands to override specific keymaps:
+
+```lua
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "neomagit",
+  callback = function()
+    -- Override specific keymaps for this buffer
+    vim.keymap.set("n", "<leader>s", function()
+      require("neomagit.actions.core").stage_from_cursor()
+    end, { buffer = true, desc = "Stage" })
+  end,
+})
+```

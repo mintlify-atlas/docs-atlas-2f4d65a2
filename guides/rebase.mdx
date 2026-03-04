@@ -1,0 +1,225 @@
+---
+title: Rebasing
+description: Rebase your commits interactively with Neomagit
+---
+
+Rebasing is a powerful Git operation that rewrites commit history by moving or combining commits. Neomagit provides an interactive rebase workflow with tools for continuing, skipping, or aborting in-progress rebases.
+
+## Opening the Rebase Popup
+
+Press `r` in the status buffer to open the rebase popup.
+
+You can also use:
+```vim
+:NeomagitRebase
+```
+
+## Starting a Rebase
+
+When no rebase is in progress, the popup offers these options:
+
+### Interactive Rebase onto Upstream
+
+Select **"Interactive onto upstream"** to start an interactive rebase onto your upstream branch.
+
+1. Neomagit detects your current branch's upstream (e.g., `origin/main`)
+2. An interactive rebase session starts in your editor
+
+This runs `git rebase -i <upstream>`.
+
+<Info>
+If no upstream is configured for your branch, you'll see a warning: "No upstream set for current branch".
+</Info>
+
+### Interactive Rebase onto Target
+
+Select **"Interactive onto target"** to rebase onto a specific commit or branch.
+
+1. Enter the target (e.g., `main`, `HEAD~3`, or a commit hash)
+2. An interactive rebase session starts
+
+This runs `git rebase -i <target>`.
+
+## Interactive Rebase Editor
+
+When the interactive rebase editor opens, you'll see your commits listed:
+
+```
+pick a1b2c3d Add user authentication
+pick d4e5f6g Update documentation
+pick h7i8j9k Fix typo in README
+
+# Rebase instructions...
+```
+
+You can change `pick` to other commands:
+- `pick` (p) - Use commit as-is
+- `reword` (r) - Use commit but edit message
+- `edit` (e) - Use commit but stop for amending
+- `squash` (s) - Merge with previous commit, edit message
+- `fixup` (f) - Merge with previous commit, discard this message
+- `drop` (d) - Remove commit
+- Reorder lines to reorder commits
+
+Save and close the editor to start the rebase.
+
+## Handling an In-Progress Rebase
+
+When a rebase is in progress, the status buffer shows:
+```
+Operation: rebase in progress
+```
+
+Press `r` to see continuation options:
+
+### Continue
+
+Select **"Continue"** after resolving conflicts or making changes during an edit stop.
+
+1. Stage your resolved conflicts or changes
+2. Press `r` and select "Continue"
+
+This runs `git rebase --continue`.
+
+### Skip
+
+Select **"Skip"** to skip the current commit being applied.
+
+This runs `git rebase --skip`.
+
+<Warning>
+Skipping a commit will omit it from your branch history entirely.
+</Warning>
+
+### Abort
+
+Select **"Abort"** to cancel the rebase and return to the state before you started.
+
+This runs `git rebase --abort`.
+
+<Info>
+Aborting is safe and returns your branch to exactly where it was before the rebase started.
+</Info>
+
+## Handling Conflicts During Rebase
+
+When Git encounters conflicts during a rebase:
+
+1. The rebase pauses and shows conflicted files in the status buffer
+2. Conflicted files appear in the **"Conflicted"** section
+3. Resolve conflicts:
+   - Open conflicted files and edit them
+   - Remove conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`)
+   - Choose which changes to keep
+4. Stage resolved files with `s` (stage)
+5. Press `r` and select **"Continue"** to proceed
+
+### Conflict Resolution Workflow
+
+```
+1. Rebase starts and encounters a conflict
+2. Status buffer shows:
+   Conflicted (1)
+   ! src/auth.js
+
+3. Navigate to the conflicted file and press Enter to open it
+4. Edit the file to resolve conflicts:
+   <<<<<<< HEAD
+   const token = jwt.sign(payload, SECRET);
+   =======
+   const token = generateToken(payload);
+   >>>>>>> Your commit message
+
+   Choose one or combine them:
+   const token = jwt.sign(payload, SECRET);
+
+5. Save the file
+6. In status buffer, move to the file and press 's' to stage
+7. Press 'r' for rebase popup
+8. Select "Continue"
+9. Rebase continues with remaining commits
+```
+
+## Common Rebase Scenarios
+
+### Clean Up Local Commits Before Pushing
+
+```
+1. You have 5 messy local commits
+2. Press 'r' for rebase popup
+3. Select "Interactive onto target"
+4. Enter "HEAD~5" to rebase last 5 commits
+5. In the editor:
+   pick a1b2c3d Initial implementation
+   fixup d4e5f6g Fix typo
+   fixup h7i8j9k Another fix
+   pick m1n2o3p Add tests
+   reword p4q5r6s Update docs
+6. Save and close
+7. Edit the reworded commit message
+8. Result: 5 commits became 3 clean commits
+```
+
+### Update Feature Branch with Main
+
+```
+1. Your feature branch is behind main
+2. Press 'f' to fetch latest changes
+3. Press 'r' for rebase popup
+4. Select "Interactive onto target"
+5. Enter "origin/main"
+6. Your feature commits are replayed on top of main
+7. Resolve any conflicts as they appear
+8. Continue until rebase completes
+9. Your branch now has latest main + your commits
+```
+
+### Split a Commit
+
+```
+1. Press 'r' for rebase popup
+2. Select "Interactive onto target"
+3. Enter "HEAD~3" (if the commit to split is 3 commits back)
+4. In editor, change the commit from 'pick' to 'edit'
+5. Save and close
+6. When rebase stops at that commit:
+   - Press 'R' for reset popup
+   - Select "Mixed" reset to "HEAD~1"
+   - This unstages the commit's changes
+7. Now stage and commit the changes in multiple commits
+8. Press 'r' and select "Continue"
+9. One commit is now multiple commits
+```
+
+## Rebase Status Visibility
+
+During a rebase, the status buffer shows:
+
+- **Operation**: `rebase in progress`
+- **Conflicted files**: Files that need resolution
+- **Staged changes**: Conflict resolutions ready to continue
+- **Unstaged changes**: Unresolved conflicts
+
+## Safety Tips
+
+<Warning>
+- Never rebase commits that have been pushed to a shared branch
+- Always communicate with your team before force-pushing rebased commits
+- Use `--force-with-lease` instead of `--force` when pushing (see Fetch/Push/Pull guide)
+</Warning>
+
+<Info>
+You can always abort a rebase if things go wrong. The abort command returns your branch to the exact state before the rebase started.
+</Info>
+
+## Related Operations
+
+- **Amend commits**: Use the commit popup (press `c`) to amend the last commit
+- **Fixup/Squash commits**: Create fixup commits in the commit popup, then rebase to apply them
+- **Force push**: After rebasing, use the push popup (press `p`) with "Force push with lease"
+
+## Related Commands
+
+- `:NeomagitRebase` - Open rebase popup
+- `:Neomagit` - Open status buffer to view rebase state
+- See also: Commit guide, Fetch/Push/Pull guide

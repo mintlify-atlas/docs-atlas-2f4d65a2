@@ -1,0 +1,174 @@
+---
+title: Staging Changes
+description: Learn how to stage and unstage changes with Neomagit
+---
+
+Staging changes is a core part of the Git workflow. Neomagit makes it easy to stage entire files, individual hunks, or discard unwanted changes.
+
+## Stage Files
+
+To stage a file, position your cursor on the file and press `s`.
+
+<Steps>
+  <Step title="Open Neomagit">
+    Press `<leader>gg` to open the Neomagit status buffer.
+  </Step>
+
+  <Step title="Navigate to a file">
+    Move your cursor to a file in the "Unstaged changes" or "Untracked files" section.
+  </Step>
+
+  <Step title="Stage the file">
+    Press `s` to stage the file. The file will move to the "Staged changes" section.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:336
+function M.stage_from_cursor()
+  if meta.kind == "file" and (meta.section == "unstaged" or meta.section == "untracked" or meta.section == "conflicted") then
+    run_serial(session, { "add", "--", meta.path }, nil, "Staged " .. meta.path)
+  end
+end
+```
+
+## Stage Hunks (Partial Staging)
+
+Neomagit supports staging individual hunks, allowing you to stage only specific changes within a file.
+
+<Steps>
+  <Step title="Expand file hunks">
+    Navigate to an unstaged file and press `<Tab>` to expand and view its hunks.
+  </Step>
+
+  <Step title="Select a hunk">
+    Move your cursor to the hunk header (starts with `@@`).
+  </Step>
+
+  <Step title="Stage the hunk">
+    Press `s` to stage only that hunk. Other changes in the file remain unstaged.
+  </Step>
+</Steps>
+
+When you stage a hunk, Neomagit uses `git apply --cached --unidiff-zero` to apply just that specific change:
+
+```lua
+-- Implementation from actions/core.lua:343
+if meta.kind == "hunk" and meta.section == "unstaged" then
+  run_serial(
+    session,
+    { "apply", "--cached", "--unidiff-zero", "-" },
+    { stdin = meta.hunk.patch },
+    "Staged hunk"
+  )
+end
+```
+
+## Unstage Changes
+
+To unstage a file or hunk, press `u` while your cursor is on the item.
+
+<Steps>
+  <Step title="Navigate to staged item">
+    Move your cursor to a file or hunk in the "Staged changes" section.
+  </Step>
+
+  <Step title="Unstage">
+    Press `u` to unstage. Files return to "Unstaged changes" and hunks are reversed.
+  </Step>
+</Steps>
+
+**Unstaging files:**
+```lua
+-- Implementation from actions/core.lua:376
+if meta.kind == "file" and (meta.section == "staged" or meta.section == "conflicted") then
+  run_serial(session, { "restore", "--staged", "--", meta.path }, nil, "Unstaged " .. meta.path)
+end
+```
+
+**Unstaging hunks:**
+```lua
+-- Implementation from actions/core.lua:366
+if meta.kind == "hunk" and meta.section == "staged" then
+  run_serial(
+    session,
+    { "apply", "--cached", "-R", "--unidiff-zero", "-" },
+    { stdin = meta.hunk.patch },
+    "Unstaged hunk"
+  )
+end
+```
+
+## Discard Changes
+
+<Warning>
+  Discarding changes is destructive and cannot be undone. Neomagit will ask for confirmation before discarding.
+</Warning>
+
+Press `x` to discard changes at the cursor position.
+
+<Steps>
+  <Step title="Navigate to item">
+    Position your cursor on an unstaged file or hunk you want to discard.
+  </Step>
+
+  <Step title="Discard">
+    Press `x` and confirm the action when prompted.
+  </Step>
+
+  <Step title="Changes removed">
+    The changes are permanently removed from your working directory.
+  </Step>
+</Steps>
+
+### What Gets Discarded
+
+- **Unstaged hunks**: Reverts just that hunk using `git apply -R`
+- **Unstaged files**: Restores the file to the HEAD version using `git restore --worktree`
+- **Untracked files**: Deletes the file using `git clean -f`
+- **Staged files**: Removes both staged and unstaged changes using `git restore --source=HEAD --staged --worktree`
+
+```lua
+-- Implementation from actions/core.lua:390
+if meta.kind == "hunk" and meta.section == "unstaged" then
+  if not require_confirm("Discard this hunk?") then
+    return
+  end
+  run_serial(
+    session,
+    { "apply", "-R", "--unidiff-zero", "-" },
+    { stdin = meta.hunk.patch },
+    "Discarded hunk"
+  )
+end
+```
+
+## Visual Example
+
+Here's what the status buffer looks like when staging hunks:
+
+```
+Unstaged changes (1)
+modified  src/main.lua
+  @@ -10,7 +10,7 @@ function setup()
+      -- old implementation
+  +   -- new implementation
+
+Staged changes (1)
+modified  src/main.lua
+  @@ -20,3 +20,5 @@ function cleanup()
+  +   -- additional cleanup
+  +   -- more cleanup
+```
+
+With partial staging, different hunks from the same file can be in different states.
+
+## Keybindings Reference
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `s` | Stage | Stage file or hunk at cursor |
+| `u` | Unstage | Unstage file or hunk at cursor |
+| `x` | Discard | Discard changes at cursor (with confirmation) |
+| `<Tab>` | Toggle fold | Expand/collapse file to see hunks |
+| `g` | Refresh | Refresh the status buffer |

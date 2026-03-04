@@ -1,0 +1,213 @@
+---
+title: Setup
+description: Configure Neomagit with the setup() function
+---
+
+## Basic Setup
+
+Call `setup()` to initialize Neomagit with your preferred configuration:
+
+```lua
+require("neomagit").setup({
+  -- Configuration options go here
+})
+```
+
+You can also call `setup()` without arguments to use all default values:
+
+```lua
+require("neomagit").setup()
+```
+
+## Configuration Options
+
+### keymaps
+
+<ParamField path="keymaps" type="string" default="default">
+  Controls whether default keymaps are registered.
+  
+  - `"default"` - Registers `<leader>gg` to open Neomagit
+  - `"none"` - No global keymaps are registered
+  
+  See [Keymaps](/configuration/keymaps) for more details.
+</ParamField>
+
+### signs
+
+<ParamField path="signs" type="table">
+  Single-character signs displayed next to files in the status buffer (classic style only).
+</ParamField>
+
+<ParamField path="signs.staged" type="string" default="S">
+  Sign for staged files
+</ParamField>
+
+<ParamField path="signs.unstaged" type="string" default="U">
+  Sign for unstaged files
+</ParamField>
+
+<ParamField path="signs.untracked" type="string" default="?">
+  Sign for untracked files
+</ParamField>
+
+<ParamField path="signs.conflicted" type="string" default="!">
+  Sign for conflicted files
+</ParamField>
+
+### ui
+
+<ParamField path="ui" type="table">
+  User interface configuration options.
+</ParamField>
+
+<ParamField path="ui.style" type="string" default="magit">
+  Status buffer layout style:
+  
+  - `"magit"` - Magit-like layout with Head/Merge/Push/Tag header lines and status-word file rows
+  - `"classic"` - Previous Neomagit layout with signs instead of status words
+  
+  See [UI Customization](/configuration/ui-customization) for visual examples.
+</ParamField>
+
+<ParamField path="ui.float" type="boolean" default="false">
+  Open status buffer in a floating window instead of a full buffer.
+</ParamField>
+
+<ParamField path="ui.border" type="string" default="rounded">
+  Border style for floating window. Accepts any value supported by `nvim_open_win` border option:
+  
+  - `"none"`
+  - `"single"`
+  - `"double"`
+  - `"rounded"`
+  - `"solid"`
+  - `"shadow"`
+</ParamField>
+
+<ParamField path="ui.max_width" type="number" default="120">
+  Maximum width of the status buffer (affects both floating and normal windows).
+</ParamField>
+
+<ParamField path="ui.highlights" type="boolean" default="true">
+  Enable syntax highlighting in the status buffer. Set to `false` to disable all highlights.
+  
+  See [Highlights](/configuration/highlights) for customization options.
+</ParamField>
+
+<ParamField path="ui.magit" type="table">
+  Options specific to the Magit-style UI (only applies when `ui.style = "magit"`).
+</ParamField>
+
+<ParamField path="ui.magit.show_header" type="boolean" default="true">
+  Show header lines at the top of the status buffer (Head/Merge/Push/Tag lines).
+</ParamField>
+
+<ParamField path="ui.magit.show_tag_line" type="boolean" default="true">
+  Show the Tag header line. Only applies when `show_header = true`.
+</ParamField>
+
+<ParamField path="ui.magit.compact_sections" type="boolean" default="false">
+  Remove blank lines between file sections for a more compact view.
+</ParamField>
+
+### git
+
+<ParamField path="git" type="table">
+  Git execution configuration.
+</ParamField>
+
+<ParamField path="git.bin" type="string" default="git">
+  Path to the git binary. You can specify a custom path if git is not in your PATH.
+</ParamField>
+
+<ParamField path="git.timeout_ms" type="number" default="15000">
+  Timeout in milliseconds for git operations. Operations exceeding this timeout will be terminated.
+</ParamField>
+
+### confirm
+
+<ParamField path="confirm" type="table">
+  Confirmation prompts configuration.
+</ParamField>
+
+<ParamField path="confirm.destructive" type="boolean" default="true">
+  Prompt for confirmation before destructive operations (discard, reset, force push, etc.).
+</ParamField>
+
+## Complete Example
+
+Here's a complete configuration with all available options:
+
+```lua
+require("neomagit").setup({
+  keymaps = "default",
+  
+  signs = {
+    staged = "S",
+    unstaged = "U",
+    untracked = "?",
+    conflicted = "!",
+  },
+  
+  ui = {
+    style = "magit",
+    float = false,
+    border = "rounded",
+    max_width = 120,
+    highlights = true,
+    
+    magit = {
+      show_header = true,
+      show_tag_line = true,
+      compact_sections = false,
+    },
+  },
+  
+  git = {
+    bin = "git",
+    timeout_ms = 15000,
+  },
+  
+  confirm = {
+    destructive = true,
+  },
+})
+```
+
+## Minimal Example
+
+For a minimal setup with floating window:
+
+```lua
+require("neomagit").setup({
+  ui = {
+    float = true,
+    border = "double",
+  },
+})
+```
+
+## Custom Git Binary
+
+If you need to use a custom git installation:
+
+```lua
+require("neomagit").setup({
+  git = {
+    bin = "/usr/local/bin/git",
+    timeout_ms = 30000, -- Longer timeout for slower operations
+  },
+})
+```
+
+## Classic Style
+
+To use the classic Neomagit layout:
+
+```lua
+require("neomagit").setup({
+  ui = {
+    style = "classic",
+  },
+})
+```

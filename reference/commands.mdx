@@ -1,0 +1,239 @@
+---
+title: Commands
+description: Complete reference of all Neomagit Vim commands
+---
+
+Neomagit provides a comprehensive set of Vim commands to interact with Git functionality directly from Neovim's command line.
+
+## Status
+
+### :Neomagit
+
+Opens the main Neomagit status buffer for the current repository.
+
+```vim
+:Neomagit
+```
+
+This is the primary entry point to Neomagit. It discovers the Git repository from the current buffer's file path and opens an interactive status view where you can stage, unstage, commit, and perform other Git operations.
+
+**Usage:**
+- Run from any buffer within a Git repository
+- Opens a new buffer with the repository status
+- Shows staged/unstaged changes, untracked files, and more
+
+### :NeomagitRefresh
+
+Refreshes the current Neomagit status buffer.
+
+```vim
+:NeomagitRefresh
+```
+
+Use this command to manually refresh the status view if you've made changes outside of Neomagit or want to see the latest repository state.
+
+**Usage:**
+- Must be run while a Neomagit buffer is open
+- Updates all sections (staged, unstaged, branches, etc.)
+- Equivalent to pressing `g` in the status buffer
+
+## Branch Management
+
+### :NeomagitBranch
+
+Opens the branch management popup.
+
+```vim
+:NeomagitBranch
+```
+
+Provides an interactive interface for branch operations including:
+- Creating new branches
+- Switching branches
+- Renaming branches
+- Deleting branches
+- Setting upstream branches
+
+**Usage:**
+- Can be run from any buffer in a Git repository
+- If status buffer isn't open, it will be opened automatically
+- Opens an interactive popup with branch options
+
+## Remote Management
+
+### :NeomagitRemote
+
+Opens the remote management popup.
+
+```vim
+:NeomagitRemote
+```
+
+Manage Git remotes with operations including:
+- Adding new remotes
+- Removing remotes
+- Renaming remotes
+- Changing remote URLs
+- Listing all remotes
+
+**Usage:**
+- Can be run from any buffer in a Git repository
+- If status buffer isn't open, it will be opened automatically
+- Provides interactive remote management interface
+
+## Stash Operations
+
+### :NeomagitStash
+
+Opens the stash management popup.
+
+```vim
+:NeomagitStash
+```
+
+Manage Git stashes with full functionality:
+- Create new stash (with options for untracked/all files)
+- Apply stash
+- Pop stash
+- Drop stash
+- Clear all stashes
+- Create branch from stash
+- Show stash patch
+- Keep index when stashing
+
+**Usage:**
+- Can be run from any buffer in a Git repository
+- If status buffer isn't open, it will be opened automatically
+- Opens interactive stash popup with all options
+
+## Fetch, Pull, and Push
+
+### :NeomagitFetch
+
+Runs a Git fetch operation.
+
+```vim
+:NeomagitFetch
+```
+
+Fetches from the remote repository to update remote-tracking branches.
+
+**Usage:**
+- Fetches from all remotes or allows selection
+- Updates remote branch information
+- Can include tag fetching options
+- If status buffer isn't open, it will be opened automatically
+
+### :NeomagitPull
+
+Runs a Git pull operation.
+
+```vim
+:NeomagitPull
+```
+
+Pulls changes from the upstream branch with options for:
+- Regular merge pull
+- Rebase pull mode
+- Remote and branch selection
+
+**Usage:**
+- Pulls from upstream by default
+- Can select specific remote and branch
+- Supports rebase mode
+- If status buffer isn't open, it will be opened automatically
+
+### :NeomagitPush
+
+Runs a Git push operation.
+
+```vim
+:NeomagitPush
+```
+
+Pushes local commits to the remote repository with features:
+- Push to upstream or push-target
+- Force push with lease (safer force push)
+- Tag pushing options
+- Remote and branch selection
+
+**Usage:**
+- Pushes to configured upstream/push-target
+- Can select specific remote and branch
+- Includes safety confirmations for force pushes
+- If status buffer isn't open, it will be opened automatically
+
+## Rebase and History Editing
+
+### :NeomagitRebase
+
+Opens the rebase management popup.
+
+```vim
+:NeomagitRebase
+```
+
+Manage interactive rebases and rebase operations:
+- Start interactive rebase
+- Rebase onto branch
+- Continue rebase
+- Abort rebase
+- Skip current commit during rebase
+
+**Usage:**
+- Can be run from any buffer in a Git repository
+- If status buffer isn't open, it will be opened automatically
+- Opens interactive rebase popup
+
+### :NeomagitCherryPick
+
+Opens the cherry-pick popup.
+
+```vim
+:NeomagitCherryPick
+```
+
+Cherry-pick commits from other branches with options for:
+- Picking specific commits
+- Continuing cherry-pick
+- Aborting cherry-pick
+- Cherry-pick with modifications
+
+**Usage:**
+- Can be run from any buffer in a Git repository
+- If status buffer isn't open, it will be opened automatically
+- Provides interactive cherry-pick interface
+
+## Log and History
+
+### :NeomagitLog
+
+Opens the full commit log view.
+
+```vim
+:NeomagitLog
+```
+
+Displays the complete commit history with:
+- Commit hashes
+- Commit messages
+- Author information
+- Date and time
+- Branch and tag decorations
+
+**Usage:**
+- Can be run from any buffer in a Git repository
+- If status buffer isn't open, it will be opened automatically
+- Opens full-screen log view
+- Navigate through commit history
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="API Reference" icon="code" href="/reference/api">
+    Lua API functions for programmatic access
+  </Card>
+  <Card title="Keybindings" icon="keyboard" href="/configuration/keymaps">
+    Default keybindings in the status buffer
+  </Card>
+</CardGroup>

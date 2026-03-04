@@ -1,0 +1,421 @@
+---
+title: Remote Management
+description: Manage Git remotes, set URLs, and configure remote repositories
+---
+
+Neomagit provides comprehensive remote management for working with remote Git repositories.
+
+## Remote Popup
+
+Press `m` to open the remote management popup.
+
+<Steps>
+  <Step title="Open remote popup">
+    From the Neomagit status buffer, press `m` to open the remote action menu.
+  </Step>
+
+  <Step title="Select action">
+    Choose from:
+    - **Add remote**: Add a new remote repository
+    - **Set remote URL**: Change the URL of an existing remote
+    - **Rename remote**: Rename a remote
+    - **Remove remote**: Delete a remote
+    - **Show remotes**: Display all configured remotes with URLs
+  </Step>
+
+  <Step title="Complete action">
+    Follow the prompts to complete your selected action.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:580
+function M.remote_popup()
+  transient.select("Remote action:", {
+    { label = "Add remote", action = "add" },
+    { label = "Set remote URL", action = "set_url" },
+    { label = "Rename remote", action = "rename" },
+    { label = "Remove remote", action = "remove" },
+    { label = "Show remotes", action = "show" },
+  }, function(choice)
+    -- ...
+  end)
+end
+```
+
+## Add Remote (Quick)
+
+Quickly add a new remote with the `O` key (capital O).
+
+<Steps>
+  <Step title="Press O">
+    From the status buffer, press `O` for quick remote add.
+  </Step>
+
+  <Step title="Enter remote name">
+    Type the remote name (typically `origin` or `upstream`).
+  </Step>
+
+  <Step title="Enter URL">
+    Provide the remote repository URL (HTTPS or SSH).
+  </Step>
+
+  <Step title="Remote added">
+    The remote is configured and ready to use.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:562
+function M.add_remote_quick()
+  transient.input("Remote name: ", default_remote(session), function(name)
+    if not name or name == "" then
+      return
+    end
+    transient.input("Remote URL: ", "", function(url)
+      if not url or url == "" then
+        return
+      end
+      run_serial(session, { "remote", "add", name, url }, nil, "Added remote " .. name)
+    end)
+  end)
+end
+```
+
+Example:
+```bash
+# Adding GitHub remote
+Remote name: origin
+Remote URL: https://github.com/user/repo.git
+
+# Or with SSH
+Remote URL: git@github.com:user/repo.git
+```
+
+## Add Remote (via Popup)
+
+Add a remote through the full popup interface.
+
+<Steps>
+  <Step title="Open remote popup">
+    Press `m` to open the remote menu.
+  </Step>
+
+  <Step title="Select Add remote">
+    Choose "Add remote" from the menu.
+  </Step>
+
+  <Step title="Enter details">
+    Provide the remote name and URL as prompted.
+  </Step>
+</Steps>
+
+## Set Remote URL
+
+Update the URL of an existing remote.
+
+<Steps>
+  <Step title="Open remote popup">
+    Press `m` to open the remote menu.
+  </Step>
+
+  <Step title="Select Set URL">
+    Choose "Set remote URL" from the menu.
+  </Step>
+
+  <Step title="Select remote">
+    Choose which remote to update from the list.
+  </Step>
+
+  <Step title="Enter new URL">
+    The current URL is pre-filled. Edit it or enter a new URL.
+  </Step>
+
+  <Step title="URL updated">
+    The remote now points to the new URL.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:619
+if choice.action == "set_url" then
+  runner.run(session.context, { "remote", "get-url", remote }, nil, function(res)
+    local current_url = ""
+    if res.ok then
+      current_url = trim(res.stdout)
+    end
+    transient.input("New URL for " .. remote .. ": ", current_url, function(url)
+      if not url or url == "" then
+        return
+      end
+      run_serial(session, { "remote", "set-url", remote, url }, nil, "Updated " .. remote .. " URL")
+    end)
+  end)
+end
+```
+
+Use cases:
+- Switch from HTTPS to SSH authentication
+- Update repository ownership after a transfer
+- Change from a fork to the upstream repository
+
+## Rename Remote
+
+Rename an existing remote.
+
+<Steps>
+  <Step title="Open remote menu">
+    Press `m` and select "Rename remote".
+  </Step>
+
+  <Step title="Select remote">
+    Choose the remote to rename from the list.
+  </Step>
+
+  <Step title="Enter new name">
+    Type the new name for the remote.
+  </Step>
+
+  <Step title="Remote renamed">
+    All references to the old name are updated to the new name.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:632
+elseif choice.action == "rename" then
+  transient.input("Rename " .. remote .. " to: ", remote, function(new_name)
+    if not new_name or new_name == "" or new_name == remote then
+      return
+    end
+    run_serial(session, { "remote", "rename", remote, new_name }, nil, "Renamed remote to " .. new_name)
+  end)
+end
+```
+
+Example:
+```bash
+# Rename "origin" to "github"
+git remote rename origin github
+```
+
+## Remove Remote
+
+<Warning>
+  Removing a remote deletes all local tracking branches for that remote. You'll need to re-add it to fetch or push again.
+</Warning>
+
+<Steps>
+  <Step title="Open remote menu">
+    Press `m` and select "Remove remote".
+  </Step>
+
+  <Step title="Select remote">
+    Choose the remote to remove from the list.
+  </Step>
+
+  <Step title="Confirm removal">
+    Confirm the deletion when prompted.
+  </Step>
+
+  <Step title="Remote removed">
+    The remote configuration is deleted.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:639
+elseif choice.action == "remove" then
+  if not require_confirm("Remove remote " .. remote .. "?") then
+    return
+  end
+  run_serial(session, { "remote", "remove", remote }, nil, "Removed remote " .. remote)
+end
+```
+
+## List Remotes
+
+View all configured remotes with their URLs.
+
+<Steps>
+  <Step title="Open remote menu">
+    Press `m` to open the remote popup.
+  </Step>
+
+  <Step title="Select Show remotes">
+    Choose "Show remotes" from the menu.
+  </Step>
+
+  <Step title="View details">
+    A read-only buffer opens showing all remotes with fetch and push URLs.
+  </Step>
+
+  <Step title="Close">
+    Press `q` to close the remotes buffer.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:602
+if choice.action == "show" then
+  runner.run(session.context, { "remote", "-v" }, nil, function(res)
+    if not res.ok then
+      notify(stderr ~= "" and stderr or "Failed to list remotes", vim.log.levels.ERROR)
+      return
+    end
+    local lines = split_lines(res.stdout)
+    if #lines == 0 then
+      lines = { "(no remotes configured)" }
+    end
+    open_readonly_buffer("Neomagit://remotes", "gitconfig", lines)
+  end)
+end
+```
+
+Example output:
+```
+origin  git@github.com:user/neomagit.git (fetch)
+origin  git@github.com:user/neomagit.git (push)
+upstream  https://github.com/original/neomagit.git (fetch)
+upstream  https://github.com/original/neomagit.git (push)
+```
+
+## Remote Listing and Selection
+
+Neomagit provides helper functions for working with remotes:
+
+```lua
+-- Implementation from actions/core.lua:112
+function list_remotes(session, cb)
+  runner.run(session.context, { "remote" }, nil, function(res)
+    local remotes = split_lines(res.stdout)
+    table.sort(remotes)
+    cb(remotes)
+  end)
+end
+```
+
+### Default Remote Detection
+
+Neomagit intelligently determines the default remote:
+
+```lua
+-- Implementation from actions/core.lua:156
+function default_remote(session)
+  local branch = session.snapshot and session.snapshot.branch or {}
+  -- 1. Check upstream remote
+  local upstream_remote = parse_remote_branch(branch.upstream)
+  if upstream_remote then
+    return upstream_remote
+  end
+  -- 2. Check push remote
+  local push_remote = parse_remote_branch(push_ref)
+  if push_remote then
+    return push_remote
+  end
+  -- 3. Fall back to "origin"
+  return "origin"
+end
+```
+
+## Remote Branches
+
+When working with remotes, you can also interact with remote branches:
+
+```lua
+-- Implementation from actions/core.lua:124
+function list_remote_tracking_branches(session, remote, cb)
+  runner.run(session.context, { "branch", "-r", "--format=%(refname:short)" }, nil, function(res)
+    local out = {}
+    local prefix = remote .. "/"
+    for _, ref in ipairs(split_lines(res.stdout)) do
+      if ref:sub(1, #prefix) == prefix and not ref:match("/HEAD$") then
+        table.insert(out, ref:sub(#prefix + 1))
+      end
+    end
+    table.sort(out)
+    cb(out)
+  end)
+end
+```
+
+This is used by fetch, pull, and push operations to select specific branches.
+
+## Keybindings Reference
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `m` | Remote popup | Open remote management menu |
+| `O` | Add remote | Quick add remote (capital O) |
+| `f` | Fetch | Fetch from remote (see Network guide) |
+| `p` | Push/Pull | Push/pull popup (see Network guide) |
+| `P` | Quick push | Push to configured remote |
+| `U` | Quick pull | Pull from upstream |
+
+## Common Remote Workflows
+
+### Fork and Upstream Setup
+
+<Steps>
+  <Step title="Clone your fork">
+    Clone your fork of a repository locally.
+  </Step>
+
+  <Step title="Add upstream">
+    Press `O`, name it `upstream`, and provide the original repo URL.
+  </Step>
+
+  <Step title="Fetch upstream">
+    Press `f` to fetch changes from upstream.
+  </Step>
+
+  <Step title="Work with both remotes">
+    Push to `origin` (your fork), pull from `upstream` (original repo).
+  </Step>
+</Steps>
+
+### Multiple Remote Setup
+
+<Steps>
+  <Step title="Add production remote">
+    `O` → `production` → `git@production.com:app.git`
+  </Step>
+
+  <Step title="Add staging remote">
+    `O` → `staging` → `git@staging.com:app.git`
+  </Step>
+
+  <Step title="Deploy to different environments">
+    Use fetch and push operations targeting specific remotes.
+  </Step>
+</Steps>
+
+### HTTPS to SSH Migration
+
+<Steps>
+  <Step title="Check current URL">
+    `m` → "Show remotes" to see current HTTPS URLs.
+  </Step>
+
+  <Step title="Update to SSH">
+    `m` → "Set remote URL" → Select remote → Enter SSH URL.
+  </Step>
+
+  <Step title="Verify">
+    `m` → "Show remotes" to confirm the change.
+  </Step>
+</Steps>
+
+## Tips
+
+<Card title="Common Remote Names" icon="server">
+  - `origin` - Your primary remote (typically your own repo)
+  - `upstream` - The original repo (when working with forks)
+  - `production` - Production deployment target
+  - `staging` - Staging environment
+  - `backup` - Backup/mirror repository
+</Card>
+
+<Info>
+  Remote names are just aliases. You can name them anything, but using conventional names helps others understand your repository setup.
+</Info>

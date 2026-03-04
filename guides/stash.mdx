@@ -1,0 +1,155 @@
+---
+title: Stash Operations
+description: Create, apply, and manage Git stashes in Neomagit
+---
+
+Stashing is a powerful feature that lets you temporarily save your uncommitted changes without creating a commit. Neomagit provides a comprehensive stash workflow through the stash popup.
+
+## Opening the Stash Popup
+
+Press `z` in the status buffer to open the stash popup menu.
+
+You can also use the command:
+```vim
+:NeomagitStash
+```
+
+## Creating a Stash
+
+The stash popup offers several ways to create a stash:
+
+### Basic Stash
+
+Select **"Create stash"** from the popup menu. You'll be prompted for an optional message:
+
+```
+Stash message (optional): WIP: refactoring user module
+```
+
+This runs `git stash push` with your message.
+
+### Include Untracked Files
+
+Select **"Create stash (include untracked)"** to include untracked files in your stash.
+
+This runs `git stash push -u`.
+
+### Include All Files (Even Ignored)
+
+Select **"Create stash (include ignored)"** to include both untracked and ignored files.
+
+This runs `git stash push -a`.
+
+### Keep Index
+
+Select **"Create stash (keep index)"** to stash your changes but keep staged files in the index.
+
+This runs `git stash push --keep-index`, which is useful when you want to stash unstaged changes while preserving your staged changes.
+
+## Applying and Popping Stashes
+
+### Apply Stash
+
+Select **"Apply stash"** to apply a stash without removing it from the stash list.
+
+1. Choose which stash to apply (the stash under your cursor is offered first if available)
+2. Choose whether to restore the index state:
+   - **"No (working tree only)"** - Apply changes to working tree only
+   - **"Yes (--index)"** - Also restore staged files to the index
+
+This runs `git stash apply [--index] <stash-ref>`.
+
+### Pop Stash
+
+Select **"Pop stash"** to apply a stash and remove it from the stash list.
+
+1. Choose which stash to pop
+2. Choose whether to restore the index state (same options as apply)
+
+This runs `git stash pop [--index] <stash-ref>`.
+
+## Branch from Stash
+
+Select **"Branch from stash"** to create a new branch from a stash.
+
+1. Choose which stash to use
+2. Enter a branch name (defaults to `<current-branch>-stash`)
+
+This runs `git stash branch <name> <stash-ref>`, which:
+- Creates a new branch from the commit where the stash was created
+- Checks out the new branch
+- Applies the stash
+- Drops the stash if successful
+
+## Show Stash Patch
+
+Select **"Show stash patch"** to view the diff of a stash in a read-only buffer.
+
+1. Choose which stash to view
+2. A new buffer opens showing the patch with diff syntax highlighting
+3. Press `q` to close the buffer
+
+This runs `git stash show -p <stash-ref>`.
+
+## Drop Stash
+
+Select **"Drop stash"** to permanently remove a stash.
+
+1. Choose which stash to drop
+2. Confirm the destructive action (if confirmations are enabled)
+
+This runs `git stash drop <stash-ref>`.
+
+<Warning>
+Dropping a stash is permanent and cannot be undone easily.
+</Warning>
+
+## Clear All Stashes
+
+Select **"Clear all stashes"** to remove all stashes from your repository.
+
+You'll be prompted to confirm: **"Clear all stashes? This cannot be undone."**
+
+This runs `git stash clear`.
+
+<Warning>
+Clearing all stashes is a destructive operation. All stashed changes will be permanently lost.
+</Warning>
+
+## Stash Selection
+
+When selecting a stash, Neomagit provides:
+- **At cursor**: If your cursor is on a stash in the status buffer, it's offered first
+- **List of stashes**: All available stashes with their refs and messages
+- **Manual entry**: Option to enter a stash ref manually (e.g., `stash@{2}`)
+
+## Viewing Stashes in Status
+
+Stashes are displayed in a dedicated section in the status buffer, showing:
+- Stash reference (e.g., `stash@{0}`)
+- Stash message/subject
+
+Navigate to a stash entry and press `z` to quickly access stash operations for that specific stash.
+
+## Example Workflow
+
+```
+1. You're working on a feature but need to switch context
+2. Press 'z' to open stash popup
+3. Select "Create stash (include untracked)"
+4. Enter message: "WIP: new authentication flow"
+5. Your working directory is now clean
+
+... work on something else ...
+
+6. Press 'z' again
+7. Select "Pop stash"
+8. Choose your stash from the list
+9. Select "Yes (--index)" to restore staged files
+10. Continue working where you left off
+```
+
+## Related Commands
+
+- `:NeomagitStash` - Open stash popup directly
+- `:Neomagit` - Open main status buffer to view stashes

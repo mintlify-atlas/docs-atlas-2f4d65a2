@@ -1,0 +1,623 @@
+---
+title: Workflows
+description: Common Git workflows using Neomagit
+icon: diagram-project
+---
+
+Neomagit streamlines common Git workflows by providing interactive, keyboard-driven operations directly from the status buffer. This guide demonstrates practical workflows you'll use daily.
+
+## Basic Stage → Commit → Push Flow
+
+The most common workflow: stage changes, commit them, and push to remote.
+
+### Step 1: Open Status Buffer
+
+```vim
+:Neomagit
+```
+
+You'll see your current repository state:
+
+```
+Head:   main Initial setup
+Merge:  origin/main
+
+Unstaged changes (2)
+modified     src/main.lua
+modified     README.md
+
+Untracked files (1)
+untracked    new_file.lua
+```
+
+### Step 2: Stage Files
+
+Move your cursor to a file and press `s` to stage it:
+
+1. Move cursor to `src/main.lua`
+2. Press `s`
+3. The file moves to the **Staged changes** section
+
+**Stage multiple files**: Repeat for each file, or stage all unstaged files by staging them individually.
+
+**Stage hunks**: If you want to stage only part of a file's changes:
+1. Ensure the file is unfolded (press `Tab` on it if needed)
+2. Move cursor to a specific hunk
+3. Press `s` to stage just that hunk
+
+Implementation in `lua/neomagit/actions/core.lua:336-358`:
+
+```lua:lua/neomagit/actions/core.lua
+function M.stage_from_cursor()
+  local session, meta = extract_cursor_target()
+  if not session then
+    return
+  end
+
+  if meta.kind == "hunk" and meta.section == "unstaged" then
+    run_serial(
+      session,
+      { "apply", "--cached", "--unidiff-zero", "-" },
+      { stdin = meta.hunk.patch },
+      "Staged hunk"
+    )
+    return
+  end
+
+  if meta.kind == "file" and (meta.section == "unstaged" or meta.section == "untracked" or meta.section == "conflicted") then
+    run_serial(session, { "add", "--", meta.path }, nil, "Staged " .. meta.path)
+    return
+  end
+
+  notify("Nothing stageable under cursor", vim.log.levels.WARN)
+end
+```
+
+### Step 3: Create Commit
+
+With changes staged, commit them:
+
+**Quick commit** (press `C`):
+1. Press `C`
+2. Enter commit message in the prompt
+3. Press Enter
+
+**Commit popup** (press `c`):
+1. Press `c` to open commit menu
+2. Select commit type:
+   - **Commit** - Normal commit
+   - **Amend** - Amend previous commit
+   - **Amend (no edit)** - Amend without changing message
+   - **Fixup** - Create fixup commit for later squashing
+   - **Squash** - Create squash commit
+3. Enter message if prompted
+
+Commit popup implementation in `lua/neomagit/actions/core.lua:440-492`:
+
+```lua:lua/neomagit/actions/core.lua
+function M.commit_popup()
+  local session = current_session()
+  if not session then
+    return
+  end
+
+  local items = {
+    { label = "Commit", action = "commit" },
+    { label = "Amend", action = "amend" },
+    { label = "Amend (no edit)", action = "amend_no_edit" },
+    { label = "Fixup", action = "fixup" },
+    { label = "Squash", action = "squash" },
+  }
+
+  transient.select("Commit action:", items, function(choice)
+    if not choice then
+      return
+    end
+
+    if choice.action == "commit" then
+      transient.input("Commit message: ", "", function(msg)
+        if msg and msg ~= "" then
+          run_serial(session, { "commit", "-m", msg }, nil, "Commit created")
+        end
+      end)
+    elseif choice.action == "amend" then
+      -- ... amend logic
+    end
+  end)
+end
+```
+
+### Step 4: Push to Remote
+
+**Quick push** (press `P`):
+1. Press `P`
+2. If upstream is configured, pushes immediately
+3. Otherwise, prompts for remote and branch
+
+**Push popup** (press `p`, then select Push):
+1. Press `p` to open push/pull menu
+2. Select **Push**
+3. Choose push options:
+   - **Push to configured target** - Uses existing upstream
+   - **Push to selected target** - Choose remote and branch
+   - **Push and set upstream** - Set upstream while pushing
+   - **Force push with lease** - Safe force push
+   - **Push tags** - Push tags only
+
+**Complete flow**:
+
+```
+1. Open Neomagit           :Neomagit
+2. Navigate to file        j/k
+3. Stage file              s
+4. Quick commit            C → enter message → Enter
+5. Quick push              P
+```
+
+Done in 5 keystrokes after opening!
+
+## Feature Branch Workflow
+
+Create a feature branch, make changes, and merge back to main.
+
+### Create and Switch to Feature Branch
+
+1. Open Neomagit: `:Neomagit`
+2. Press `b` to open branch popup
+3. Select **Create branch**
+4. Enter branch name: `feature/new-login`
+5. Neomagit creates the branch and switches to it
+
+Implementation in `lua/neomagit/actions/core.lua:506-560`:
+
+```lua:lua/neomagit/actions/core.lua
+function M.branch_popup()
+  local session = current_session()
+  if not session then
+    return
+  end
+
+  local items = {
+    { label = "Create branch", action = "create" },
+    { label = "Switch branch", action = "switch" },
+    { label = "Delete branch", action = "delete" },
+    { label = "Rename branch", action = "rename" },
+  }
+
+  transient.select("Branch action:", items, function(choice)
+    if not choice then
+      return
+    end
+
+    if choice.action == "create" then
+      transient.input("New branch name: ", "", function(name)
+        if name and name ~= "" then
+          run_serial(session, { "switch", "-c", name }, nil, "Switched to new branch " .. name)
+        end
+      end)
+      return
+    end
+    -- ... other actions
+  end)
+end
+```
+
+Status buffer now shows:
+
+```
+Head:   feature/new-login Latest work
+Merge:  origin/main
+```
+
+### Make Changes and Commit
+
+Follow the standard stage → commit flow:
+
+1. Edit your files in Neovim
+2. Press `g` in Neomagit to refresh
+3. Stage changes with `s`
+4. Commit with `C`
+5. Repeat as needed
+
+### Push Feature Branch
+
+First push to remote:
+
+1. Press `p` → **Push**
+2. Select **Push and set upstream**
+3. Choose remote: `origin`
+4. Enter branch name: `feature/new-login`
+5. Neomagit pushes and sets upstream tracking
+
+Subsequent pushes: Just press `P` (quick push).
+
+### Merge or Rebase
+
+When ready to merge into main:
+
+**Option 1: Switch back to main and merge**
+1. Press `b` → **Switch branch** → select `main`
+2. Use command line: `:!git merge feature/new-login`
+3. Press `g` to refresh Neomagit
+
+**Option 2: Rebase on main** (if main has new commits)
+1. Press `r` to open rebase popup
+2. Select **Interactive onto target**
+3. Enter `main`
+4. Follow rebase workflow
+
+## Stash and Unstash Workflow
+
+Save work in progress without committing.
+
+### Create a Stash
+
+1. Have unstaged or staged changes
+2. Press `z` to open stash popup
+3. Select **Create stash**
+4. Enter optional message: "WIP: new feature"
+5. Changes are saved and working tree is cleaned
+
+**Stash variants**:
+- **Create stash (include untracked)** - Stashes untracked files too
+- **Create stash (include ignored)** - Stashes ignored files
+- **Create stash (keep index)** - Keeps staged changes in index
+
+Implementation in `lua/neomagit/actions/core.lua:649-752`:
+
+```lua:lua/neomagit/actions/core.lua
+function M.stash_popup()
+  local session = current_session()
+  if not session then
+    return
+  end
+  local items = {
+    { label = "Create stash", action = "create" },
+    { label = "Create stash (include untracked)", action = "create_untracked" },
+    { label = "Create stash (include ignored)", action = "create_all" },
+    { label = "Create stash (keep index)", action = "create_keep_index" },
+    { label = "Apply stash", action = "apply" },
+    { label = "Pop stash", action = "pop" },
+    { label = "Branch from stash", action = "branch" },
+    { label = "Show stash patch", action = "show" },
+    { label = "Drop stash", action = "drop" },
+    { label = "Clear all stashes", action = "clear" },
+  }
+
+  transient.select("Stash action:", items, function(choice)
+    -- ... handles each stash action
+  end)
+end
+```
+
+### View Stashes
+
+Stashes appear in the status buffer:
+
+```
+Stashes (2)
+  1. stash@{0} WIP: new feature
+  2. stash@{1} index on main: experiments
+```
+
+Unfold with `Tab` if needed.
+
+### Apply or Pop a Stash
+
+**Using cursor selection**:
+1. Move cursor to a stash in the Stashes section
+2. Press `z` → **Apply stash** or **Pop stash**
+3. Choose whether to restore index state
+4. Stash is applied/popped
+
+**Using menu**:
+1. Press `z` → **Apply stash**
+2. Select stash from list (cursor selection appears first if on a stash)
+3. Choose index restore option
+
+**Difference**:
+- **Apply**: Keeps stash in stash list
+- **Pop**: Removes stash after applying
+
+### Show Stash Contents
+
+1. Press `z` → **Show stash patch**
+2. Select stash
+3. Opens read-only buffer with full diff
+4. Press `q` to close
+
+## Handling Merge Conflicts
+
+Resolving conflicts when branches diverge.
+
+### Detecting Conflicts
+
+After a merge or pull with conflicts:
+
+```
+Head:   main Merge branch 'feature'
+Op:     merge
+
+Unmerged paths (2)
+unmerged     src/config.lua
+unmerged     src/database.lua
+
+Unstaged changes (0)
+```
+
+Notice:
+- `Op: merge` indicates ongoing merge operation
+- Files in **Unmerged paths** section
+
+### Resolve Conflicts
+
+1. **Edit conflicted files** in Neovim:
+   - Open file: `:e src/config.lua`
+   - Resolve conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`)
+   - Save file: `:w`
+
+2. **Return to Neomagit** and refresh: `g`
+
+3. **Stage resolved files**:
+   - Move cursor to resolved file in Unmerged paths
+   - Press `s` to mark as resolved
+   - File moves to Staged changes
+
+4. **Complete merge**:
+   - After all conflicts resolved and staged
+   - Press `C` to commit (merge commit message pre-filled)
+   - Or press `c` → **Commit**
+
+5. **Abort merge** (if needed):
+   - Use command: `:!git merge --abort`
+   - Press `g` to refresh
+
+Conflict detection in `lua/neomagit/git/parsers.lua:55-63`:
+
+```lua:lua/neomagit/git/parsers.lua
+local function is_conflict(x, y)
+  if x == "U" or y == "U" then
+    return true
+  end
+  if (x == "A" and y == "A") or (x == "D" and y == "D") then
+    return true
+  end
+  return false
+end
+```
+
+## Rebase Workflow
+
+Rebasing commits onto another branch.
+
+### Interactive Rebase
+
+1. Press `r` to open rebase popup
+2. Select **Interactive onto upstream** (rebases on upstream branch)
+   - Or **Interactive onto target** (specify target)
+3. Git opens rebase todo in your `$EDITOR`
+4. Edit rebase plan (pick, reword, squash, fixup, etc.)
+5. Save and close editor
+
+Neomagit tracks rebase state:
+
+```
+Head:   main Rebase in progress
+Op:     rebase
+```
+
+### During Rebase
+
+If conflicts occur during rebase:
+
+1. Resolve conflicts (same as merge conflicts)
+2. Stage resolved files with `s`
+3. Press `r` → **Continue**
+4. Or **Skip** current commit
+5. Or **Abort** to cancel rebase
+
+Rebase popup during operation (`lua/neomagit/actions/core.lua:1007-1048`):
+
+```lua:lua/neomagit/actions/core.lua
+function M.rebase_popup()
+  local session = current_session()
+  if not session then
+    return
+  end
+  if session.snapshot and session.snapshot.operation == "rebase" then
+    transient.select("Rebase in progress:", {
+      { label = "Continue", action = "continue" },
+      { label = "Skip", action = "skip" },
+      { label = "Abort", action = "abort" },
+    }, function(choice)
+      if not choice then
+        return
+      end
+      run_serial(session, { "rebase", "--" .. choice.action }, nil, "Rebase " .. choice.action)
+    end)
+    return
+  end
+  -- ... start rebase
+end
+```
+
+## Discard Changes Workflow
+
+Carefully discard unwanted changes.
+
+### Discard Unstaged Changes
+
+1. Move cursor to file in **Unstaged changes**
+2. Press `x`
+3. Confirm the action
+4. Changes are discarded (file reverts to staged/HEAD state)
+
+**Discard a single hunk**:
+1. Unfold file to see hunks
+2. Move cursor to specific hunk
+3. Press `x`
+4. Confirm
+5. Only that hunk is discarded
+
+### Delete Untracked Files
+
+1. Move cursor to file in **Untracked files**
+2. Press `x`
+3. Confirm deletion
+4. File is permanently deleted (via `git clean -f`)
+
+<Warning>
+  Discarding changes is **destructive** and cannot be undone (unless you have backups). Always confirm carefully.
+</Warning>
+
+### Discard Staged Changes
+
+You cannot directly discard staged changes:
+
+1. First **unstage** with `u`
+2. Then **discard** with `x`
+
+Or discard both staged and unstaged:
+
+1. Move to file in Staged changes
+2. Press `x`
+3. Neomagit runs: `git restore --source=HEAD --staged --worktree -- <path>`
+4. All changes discarded
+
+Implementation in `lua/neomagit/actions/core.lua:384-438`:
+
+```lua:lua/neomagit/actions/core.lua
+function M.discard_from_cursor()
+  local session, meta = extract_cursor_target()
+  if not session then
+    return
+  end
+
+  if meta.kind == "hunk" and meta.section == "unstaged" then
+    if not require_confirm("Discard this hunk?") then
+      return
+    end
+    run_serial(
+      session,
+      { "apply", "-R", "--unidiff-zero", "-" },
+      { stdin = meta.hunk.patch },
+      "Discarded hunk"
+    )
+    return
+  end
+
+  if meta.section == "untracked" then
+    run_serial(session, { "clean", "-f", "--", meta.path }, nil, "Deleted untracked file " .. meta.path)
+    return
+  end
+
+  if meta.section == "staged" then
+    run_serial(
+      session,
+      { "restore", "--source=HEAD", "--staged", "--worktree", "--", meta.path },
+      nil,
+      "Discarded staged and unstaged changes for " .. meta.path
+    )
+    return
+  end
+  -- ... other cases
+end
+```
+
+## Cherry-Pick Workflow
+
+Apply specific commits from another branch.
+
+1. Press `A` to open cherry-pick popup
+2. Select commit to cherry-pick:
+   - Choose from recent commits list
+   - Or enter commit hash manually
+3. Neomagit applies the commit
+
+If conflicts occur:
+1. Status shows `Op: cherry-pick`
+2. Resolve conflicts
+3. Stage resolved files with `s`
+4. Press `A` → **Continue**
+5. Or **Abort** to cancel
+
+Cherry-pick popup (`lua/neomagit/actions/core.lua:1050-1070`):
+
+```lua:lua/neomagit/actions/core.lua
+function M.cherry_pick_popup()
+  local session = current_session()
+  if not session then
+    return
+  end
+  if session.snapshot and session.snapshot.operation == "cherry-pick" then
+    transient.select("Cherry-pick in progress:", {
+      { label = "Continue", action = "continue" },
+      { label = "Abort", action = "abort" },
+    }, function(choice)
+      if choice then
+        run_serial(session, { "cherry-pick", "--" .. choice.action }, nil, "Cherry-pick " .. choice.action)
+      end
+    end)
+    return
+  end
+
+  choose_commit(session, "Cherry-pick commit:", function(hash)
+    run_serial(session, { "cherry-pick", hash }, nil, "Cherry-pick complete")
+  end)
+end
+```
+
+## Quick Reference
+
+Common workflow shortcuts:
+
+<CardGroup cols={2}>
+  <Card title="Stage → Commit → Push" icon="rocket">
+    ```
+    s  Stage file/hunk
+    C  Quick commit
+    P  Quick push
+    ```
+  </Card>
+
+  <Card title="Create Feature Branch" icon="code-branch">
+    ```
+    b  Branch popup
+    → Create branch
+    → Enter name
+    ```
+  </Card>
+
+  <Card title="Stash Work" icon="box-archive">
+    ```
+    z  Stash popup
+    → Create stash
+    → Enter message
+    ```
+  </Card>
+
+  <Card title="Resolve Conflicts" icon="triangle-exclamation">
+    ```
+    :e <file>  Edit file
+    <resolve>  Fix conflicts
+    g          Refresh
+    s          Stage resolved
+    C          Commit merge
+    ```
+  </Card>
+</CardGroup>
+
+<Tip>
+  Most workflows use the same pattern: navigate with `j`/`k`, act with `s`/`u`/`x`, commit with `c`/`C`, and sync with `p`/`P`. Master these and you'll fly through Git operations!
+</Tip>
+
+## Related Topics
+
+<CardGroup cols={2}>
+  <Card title="Status Buffer" icon="window" href="/concepts/status-buffer">
+    Understand the status buffer interface
+  </Card>
+  <Card title="Sections" icon="list" href="/concepts/sections">
+    Learn about section types and navigation
+  </Card>
+</CardGroup>

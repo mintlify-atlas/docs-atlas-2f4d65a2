@@ -1,0 +1,261 @@
+---
+title: Highlight Groups
+description: Complete reference of all Neomagit highlight groups for customization
+---
+
+Neomagit defines a comprehensive set of highlight groups that you can customize to match your colorscheme or personal preferences. All highlights can be overridden in your Neovim configuration.
+
+## Overview
+
+Highlight groups control the visual appearance of different elements in the Neomagit status buffer, including sections, headers, file states, and Git metadata.
+
+## Section Highlights
+
+These groups control the appearance of collapsible sections in the status buffer.
+
+| Highlight Group | Description | Default Link |
+|----------------|-------------|-------------|
+| `NeomagitSection` | Section header background | `Folded` |
+| `NeomagitSectionMarker` | Section fold/unfold marker (chevron) | `Special` |
+| `NeomagitSectionCount` | Item count in section header | `Number` |
+| `NeomagitSectionTitle` | Section title text | `Title` |
+
+**Example section:** `▾ Unstaged changes (3)`
+- `▾` uses `NeomagitSectionMarker`
+- `Unstaged changes` uses `NeomagitSectionTitle`
+- `(3)` uses `NeomagitSectionCount`
+
+## Header Highlights
+
+These groups style the repository header information (branch, merge state, push/pull tracking).
+
+| Highlight Group | Description | Default Link |
+|----------------|-------------|-------------|
+| `NeomagitHeaderLabel` | Header labels ("Head:", "Merge:", "Push:") | `Label` |
+| `NeomagitHeaderRef` | Branch names and refs in headers | `Identifier` |
+| `NeomagitHeaderSubject` | Commit subject/message in headers | `Comment` |
+| `NeomagitTitle` | Main buffer title | `Title` |
+| `NeomagitMeta` | Metadata and auxiliary information | `Comment` |
+
+**Example header:**
+```
+Head:     main  Initial commit
+Push:     origin/main  feat: add feature
+```
+- `Head:` and `Push:` use `NeomagitHeaderLabel`
+- `main` and `origin/main` use `NeomagitHeaderRef`
+- `Initial commit` and `feat: add feature` use `NeomagitHeaderSubject`
+
+## File State Highlights
+
+These groups differentiate files based on their Git status.
+
+| Highlight Group | Description | Default Link |
+|----------------|-------------|-------------|
+| `NeomagitFileStaged` | Staged files | `diffAdded` |
+| `NeomagitFileUnstaged` | Modified/unstaged files | `diffChanged` |
+| `NeomagitFileUntracked` | Untracked files | `diffNewFile` |
+| `NeomagitFileConflicted` | Conflicted files | `diffRemoved` |
+
+## Item Status Highlights
+
+These groups style the status word prefixes in Magit-style layout.
+
+| Highlight Group | Description | Default Link |
+|----------------|-------------|-------------|
+| `NeomagitItemStatusStaged` | Status word for staged items (e.g., "modified:") | `diffAdded` |
+| `NeomagitItemStatusUnstaged` | Status word for unstaged items | `diffChanged` |
+| `NeomagitItemStatusUntracked` | Status word for untracked items ("new file:") | `Comment` |
+| `NeomagitItemStatusConflicted` | Status word for conflicted items | `Error` |
+| `NeomagitItemPath` | File path after status word | `Normal` |
+
+**Example with Magit-style:**
+```
+modified:  src/main.lua
+new file:  tests/test.lua
+```
+- `modified:` uses `NeomagitItemStatusUnstaged`
+- `new file:` uses `NeomagitItemStatusUntracked`
+- `src/main.lua` and `tests/test.lua` use `NeomagitItemPath`
+
+## Sign Column Highlights
+
+These groups control the sign column indicators for different file states.
+
+| Highlight Group | Description | Default Link |
+|----------------|-------------|-------------|
+| `NeomagitSignStaged` | Sign for staged files (default: "S") | `diffAdded` |
+| `NeomagitSignUnstaged` | Sign for unstaged files (default: "U") | `diffChanged` |
+| `NeomagitSignUntracked` | Sign for untracked files (default: "?") | `Comment` |
+| `NeomagitSignConflicted` | Sign for conflicted files (default: "!") | `Error` |
+
+## Hunk and Diff Highlights
+
+These groups style diff hunks when viewing changes.
+
+| Highlight Group | Description | Default Link |
+|----------------|-------------|-------------|
+| `NeomagitHunk` | Hunk header lines | `DiffText` |
+| `NeomagitHunkMarker` | Hunk marker symbols | `Special` |
+
+## Git Object Highlights
+
+These groups style various Git objects and metadata.
+
+| Highlight Group | Description | Default Link |
+|----------------|-------------|-------------|
+| `NeomagitHash` | Commit hashes | `Identifier` |
+| `NeomagitCommit` | Commit messages in log view | `Normal` |
+| `NeomagitStash` | Stash entries | `Special` |
+| `NeomagitWorktree` | Worktree information | `Directory` |
+| `NeomagitSubmodule` | Submodule information | `Directory` |
+
+## Help and UI Highlights
+
+These groups style help text and UI hints.
+
+| Highlight Group | Description | Default Link |
+|----------------|-------------|-------------|
+| `NeomagitHint` | Inline hints and shortcuts | `Comment` |
+| `NeomagitHelp` | Help panel text (toggled with `?`) | `Comment` |
+
+## Customization Examples
+
+### Basic Customization
+
+Override highlight groups in your Neovim configuration:
+
+```lua
+-- Set after colorscheme is loaded
+vim.api.nvim_create_autocmd('ColorScheme', {
+  pattern = '*',
+  callback = function()
+    -- Section highlights
+    vim.api.nvim_set_hl(0, 'NeomagitSection', { bg = '#2d2d2d', bold = true })
+    vim.api.nvim_set_hl(0, 'NeomagitSectionTitle', { fg = '#61afef', bold = true })
+    vim.api.nvim_set_hl(0, 'NeomagitSectionCount', { fg = '#98c379' })
+    
+    -- File state highlights
+    vim.api.nvim_set_hl(0, 'NeomagitFileStaged', { fg = '#98c379' })
+    vim.api.nvim_set_hl(0, 'NeomagitFileUnstaged', { fg = '#e5c07b' })
+    vim.api.nvim_set_hl(0, 'NeomagitFileUntracked', { fg = '#61afef', italic = true })
+    vim.api.nvim_set_hl(0, 'NeomagitFileConflicted', { fg = '#e06c75', bold = true })
+    
+    -- Header highlights
+    vim.api.nvim_set_hl(0, 'NeomagitHeaderLabel', { fg = '#c678dd' })
+    vim.api.nvim_set_hl(0, 'NeomagitHeaderRef', { fg = '#61afef', bold = true })
+  end,
+})
+```
+
+### Minimal Monochrome Theme
+
+```lua
+vim.api.nvim_create_autocmd('ColorScheme', {
+  pattern = '*',
+  callback = function()
+    local gray = '#808080'
+    local white = '#ffffff'
+    local dark = '#404040'
+    
+    vim.api.nvim_set_hl(0, 'NeomagitSection', { fg = white, bg = dark })
+    vim.api.nvim_set_hl(0, 'NeomagitSectionTitle', { fg = white, bold = true })
+    vim.api.nvim_set_hl(0, 'NeomagitFileStaged', { fg = white })
+    vim.api.nvim_set_hl(0, 'NeomagitFileUnstaged', { fg = gray })
+    vim.api.nvim_set_hl(0, 'NeomagitFileUntracked', { fg = gray, italic = true })
+  end,
+})
+```
+
+### High Contrast Theme
+
+```lua
+vim.api.nvim_create_autocmd('ColorScheme', {
+  pattern = '*',
+  callback = function()
+    -- Vibrant colors for clear differentiation
+    vim.api.nvim_set_hl(0, 'NeomagitFileStaged', { fg = '#00ff00', bold = true })
+    vim.api.nvim_set_hl(0, 'NeomagitFileUnstaged', { fg = '#ffaa00', bold = true })
+    vim.api.nvim_set_hl(0, 'NeomagitFileUntracked', { fg = '#00aaff', bold = true })
+    vim.api.nvim_set_hl(0, 'NeomagitFileConflicted', { fg = '#ff0000', bold = true, underline = true })
+    
+    -- High contrast sections
+    vim.api.nvim_set_hl(0, 'NeomagitSection', { fg = '#ffffff', bg = '#000000', bold = true })
+    vim.api.nvim_set_hl(0, 'NeomagitSectionMarker', { fg = '#ffff00', bold = true })
+  end,
+})
+```
+
+### Link to Existing Groups
+
+You can link Neomagit groups to your colorscheme's existing groups:
+
+```lua
+vim.api.nvim_create_autocmd('ColorScheme', {
+  pattern = '*',
+  callback = function()
+    -- Link to git-related groups from your colorscheme
+    vim.api.nvim_set_hl(0, 'NeomagitFileStaged', { link = 'GitSignsAdd' })
+    vim.api.nvim_set_hl(0, 'NeomagitFileUnstaged', { link = 'GitSignsChange' })
+    vim.api.nvim_set_hl(0, 'NeomagitFileConflicted', { link = 'GitSignsDelete' })
+    
+    -- Link to treesitter groups
+    vim.api.nvim_set_hl(0, 'NeomagitHash', { link = '@constant' })
+    vim.api.nvim_set_hl(0, 'NeomagitHeaderRef', { link = '@function' })
+  end,
+})
+```
+
+### Per-Colorscheme Customization
+
+```lua
+vim.api.nvim_create_autocmd('ColorScheme', {
+  pattern = '*',
+  callback = function()
+    local colorscheme = vim.g.colors_name
+    
+    if colorscheme == 'gruvbox' then
+      vim.api.nvim_set_hl(0, 'NeomagitFileStaged', { fg = '#b8bb26' })
+      vim.api.nvim_set_hl(0, 'NeomagitFileUnstaged', { fg = '#fabd2f' })
+      vim.api.nvim_set_hl(0, 'NeomagitFileUntracked', { fg = '#83a598' })
+    elseif colorscheme == 'tokyonight' then
+      vim.api.nvim_set_hl(0, 'NeomagitFileStaged', { fg = '#9ece6a' })
+      vim.api.nvim_set_hl(0, 'NeomagitFileUnstaged', { fg = '#e0af68' })
+      vim.api.nvim_set_hl(0, 'NeomagitFileUntracked', { fg = '#7aa2f7' })
+    end
+  end,
+})
+```
+
+## Disabling Highlights
+
+To disable all Neomagit syntax highlighting:
+
+```lua
+require('neomagit').setup({
+  ui = {
+    highlights = false,
+  },
+})
+```
+
+This will use your default `Normal` highlight for all content.
+
+## Tips
+
+- Use `vim.api.nvim_get_hl(0, { name = 'NeomagitSection' })` to inspect current highlight settings
+- Test highlights with `:highlight NeomagitFileStaged` to see the current definition
+- Use the `link` attribute to maintain consistency with your colorscheme
+- Consider using `bold`, `italic`, `underline`, and `undercurl` for additional differentiation
+- For sign column colors, ensure they contrast well with your `SignColumn` background
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/configuration/setup">
+    General configuration options
+  </Card>
+  <Card title="UI Styles" icon="palette" href="/configuration/ui-customization">
+    Choose between Magit and Classic layouts
+  </Card>
+</CardGroup>

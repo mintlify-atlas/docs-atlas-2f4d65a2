@@ -1,0 +1,259 @@
+---
+title: Fetch, Push, and Pull
+description: Sync your repository with remote repositories using Neomagit
+---
+
+Neomagit provides comprehensive remote synchronization workflows with upstream awareness, force-push safety, and flexible remote/branch targeting.
+
+## Fetch Operations
+
+Press `f` in the status buffer to open the fetch popup menu.
+
+You can also use:
+```vim
+:NeomagitFetch
+```
+
+### Fetch All Remotes
+
+Select **"Fetch all remotes (--all --prune)"** to fetch from all configured remotes and prune deleted remote branches.
+
+This runs `git fetch --all --prune`.
+
+### Fetch Upstream Remote
+
+Select **"Fetch upstream remote (--prune)"** to fetch only from your upstream remote.
+
+This runs `git fetch --prune <upstream-remote>`, where the upstream remote is automatically detected from your current branch's tracking configuration.
+
+<Info>
+If no upstream is configured, you'll see a warning.
+</Info>
+
+### Fetch Selected Remote
+
+Select **"Fetch selected remote (--prune)"** to choose a specific remote:
+
+1. Choose from your configured remotes or enter manually
+2. Neomagit fetches from that remote
+
+This runs `git fetch --prune <remote>`.
+
+### Fetch Remote Branch
+
+Select **"Fetch selected remote branch"** to fetch a specific branch:
+
+1. Choose a remote
+2. Choose a branch from that remote or enter manually
+
+This runs `git fetch --prune <remote> <branch>`.
+
+### Fetch Tags
+
+Select **"Fetch tags"** to fetch all tags and prune deleted tags.
+
+This runs `git fetch --tags --prune`.
+
+## Quick Push
+
+Press `P` (capital P) in the status buffer for a quick push to your configured target.
+
+You can also use:
+```vim
+:NeomagitPush
+```
+
+Quick push behavior:
+- If an **upstream** is configured, pushes to upstream
+- If a **push target** is configured (shown in the status header), pushes there
+- If neither is configured, prompts you to select remote and branch, then sets upstream
+
+## Quick Pull
+
+Press `U` (capital U) in the status buffer for a quick pull from upstream.
+
+You can also use:
+```vim
+:NeomagitPull
+```
+
+Quick pull behavior:
+- If an **upstream** is configured, pulls with `--ff-only` (fast-forward only)
+- If no upstream is configured, prompts for remote and branch selection
+
+<Info>
+Fast-forward only mode prevents accidental merge commits. If a fast-forward is not possible, the pull will fail safely.
+</Info>
+
+## Push/Pull Popup
+
+Press `p` (lowercase p) in the status buffer to open the combined push/pull popup.
+
+This presents two options:
+- **Push** - Opens the push submenu
+- **Pull** - Opens the pull submenu
+
+### Push Submenu Options
+
+The push popup provides these actions:
+
+#### Push to Configured Target
+
+Pushes to your upstream or push target if configured. If neither exists, prompts for target selection and sets upstream.
+
+This runs `git push` or `git push <remote> <refspec>`.
+
+#### Push to Selected Target
+
+Let's you manually choose:
+1. Remote (from configured remotes or enter manually)
+2. Remote branch name
+
+The local branch is pushed to your selected target.
+
+#### Push and Set Upstream
+
+Same as "Push to selected target" but explicitly sets the upstream tracking.
+
+This runs `git push -u <remote> <refspec>`.
+
+#### Force Push with Lease
+
+Force pushes to your configured target using `--force-with-lease` for safety.
+
+<Warning>
+Force with lease only pushes if the remote branch hasn't been updated by someone else. This prevents accidentally overwriting others' work.
+</Warning>
+
+This runs `git push --force-with-lease`.
+
+#### Push Tags
+
+Pushes all local tags to the remote.
+
+This runs `git push --tags`.
+
+### Pull Submenu Options
+
+The pull popup provides these actions:
+
+#### Pull from Upstream (fast-forward only)
+
+Pulls from your configured upstream using `--ff-only`.
+
+This runs `git pull --ff-only`.
+
+#### Pull from Upstream (rebase)
+
+Pulls from upstream and rebases your local commits on top.
+
+This runs `git pull --rebase`.
+
+<Info>
+Rebase mode keeps your commit history linear by replaying your local commits on top of the fetched changes.
+</Info>
+
+#### Pull from Upstream (merge commit allowed)
+
+Pulls from upstream and allows creating a merge commit if needed.
+
+This runs `git pull --no-rebase`.
+
+#### Pull from Selected Target (fast-forward only)
+
+Let's you choose:
+1. Remote
+2. Branch
+
+Then pulls with `--ff-only`.
+
+#### Pull from Selected Target (rebase)
+
+Same as above but uses `--rebase` mode.
+
+## Upstream Awareness
+
+Neomagit automatically detects and uses:
+
+### Upstream Tracking
+
+Shown in the status header as **"Head:"** with tracking information:
+```
+Head: main tracking origin/main
+```
+
+### Push Target
+
+Shown in the status header as **"Push:"**:
+```
+Push: origin/main
+```
+
+The push target is used when you have a different push destination than your pull source (common in fork workflows).
+
+### Tracking Sections
+
+The status buffer shows:
+- **"Unpulled from upstream"** - Commits on remote not yet pulled
+- **"Unmerged into push-target"** - Local commits not yet pushed
+
+This gives you a quick overview of sync status.
+
+## Remote and Branch Selection
+
+When prompted to choose a remote or branch, Neomagit provides:
+
+### Remote Selection
+- List of configured remotes
+- Smart defaults (upstream remote, origin, or most recently used)
+- Option to enter remote name manually
+
+### Branch Selection
+- List of remote tracking branches for the selected remote
+- Smart defaults (current branch name or upstream branch)
+- Option to enter branch name manually
+
+## Example Workflows
+
+### Basic Sync Workflow
+
+```
+1. Press 'f' to fetch
+2. Select "Fetch upstream remote (--prune)"
+3. Review "Unpulled from origin/main" section in status
+4. Press 'U' for quick pull (fast-forward only)
+5. Make your changes and commit
+6. Press 'P' for quick push
+```
+
+### Fork Workflow with Different Push Target
+
+```
+1. Press 'f' to fetch
+2. Select "Fetch all remotes (--all --prune)"
+3. See both upstream and origin changes
+4. Press 'p' then select "Pull"
+5. Select "Pull from upstream (rebase)"
+6. Your commits are rebased on upstream
+7. Press 'p' then select "Push"
+8. Select "Push to selected target"
+9. Choose your fork as the remote
+10. Your changes go to your fork
+```
+
+### Force Push After Rebase
+
+```
+1. Rebase your branch (see Rebase guide)
+2. Press 'p' then select "Push"
+3. Select "Force push with lease"
+4. Confirm the operation
+5. Your rebased commits replace the remote branch safely
+```
+
+## Related Commands
+
+- `:NeomagitFetch` - Open fetch popup
+- `:NeomagitPush` - Quick push
+- `:NeomagitPull` - Quick pull
+- `:Neomagit` - Open status buffer to view sync state

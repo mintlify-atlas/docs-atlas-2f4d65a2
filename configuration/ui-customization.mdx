@@ -1,0 +1,318 @@
+---
+title: UI Customization
+description: Customize the appearance and layout of the Neomagit status buffer
+---
+
+## UI Style
+
+Neomagit supports two distinct UI styles:
+
+### Magit Style (Default)
+
+The Magit-style layout mimics Emacs Magit's appearance with header lines and status words:
+
+```lua
+require("neomagit").setup({
+  ui = {
+    style = "magit",
+  },
+})
+```
+
+**Features:**
+- Header lines showing Head, Merge, Push, and Tag information
+- Status words ("modified", "new file", "deleted", etc.) instead of signs
+- Clean, information-rich layout
+
+**Example output:**
+```
+Head:   main Initial commit
+Merge:  origin/main
+Push:   origin/main
+Tag:    v1.0.0 (abc123)
+
+Unstaged changes (2)
+modified    src/init.lua
+deleted     old/config.lua
+
+Staged changes (1)
+new file    src/feature.lua
+```
+
+### Classic Style
+
+The classic style uses the previous Neomagit layout with single-character signs:
+
+```lua
+require("neomagit").setup({
+  ui = {
+    style = "classic",
+  },
+})
+```
+
+**Features:**
+- Simple section headers with fold indicators
+- Single-character signs for file status
+- More compact layout
+
+**Example output:**
+```
+Neomagit
+Repo: /home/user/project
+Branch: main -> origin/main [ahead 0, behind 0]
+
+[-] Unstaged (2)
+  U src/init.lua
+  U old/config.lua
+
+[-] Staged (1)
+  S src/feature.lua
+```
+
+## Window Configuration
+
+### Floating Window
+
+Open the status buffer in a centered floating window:
+
+```lua
+require("neomagit").setup({
+  ui = {
+    float = true,
+    border = "rounded",
+    max_width = 100,
+  },
+})
+```
+
+<ParamField path="ui.float" type="boolean" default="false">
+  When `true`, opens the status buffer in a floating window instead of taking over the full buffer.
+</ParamField>
+
+<ParamField path="ui.border" type="string" default="rounded">
+  Border style for the floating window. Options:
+  - `"none"` - No border
+  - `"single"` - Single-line border
+  - `"double"` - Double-line border
+  - `"rounded"` - Rounded corners (default)
+  - `"solid"` - Solid border
+  - `"shadow"` - Drop shadow effect
+</ParamField>
+
+<ParamField path="ui.max_width" type="number" default="120">
+  Maximum width of the status window in columns.
+</ParamField>
+
+### Full Buffer Window
+
+The default behavior opens the status buffer in the current window:
+
+```lua
+require("neomagit").setup({
+  ui = {
+    float = false,
+  },
+})
+```
+
+## Magit Style Options
+
+When using `ui.style = "magit"`, additional customization options are available:
+
+### Header Configuration
+
+<ParamField path="ui.magit.show_header" type="boolean" default="true">
+  Show header lines at the top of the status buffer.
+  
+  When enabled, displays:
+  - **Head**: Current branch/commit and its latest commit message
+  - **Merge**: Upstream branch and its latest commit
+  - **Push**: Push target branch and its latest commit
+  - **Tag**: Most recent tag (if `show_tag_line` is enabled)
+</ParamField>
+
+```lua
+require("neomagit").setup({
+  ui = {
+    style = "magit",
+    magit = {
+      show_header = true,
+    },
+  },
+})
+```
+
+### Tag Line
+
+<ParamField path="ui.magit.show_tag_line" type="boolean" default="true">
+  Show the Tag header line. Only applies when `show_header = true`.
+</ParamField>
+
+To hide just the tag line while keeping other headers:
+
+```lua
+require("neomagit").setup({
+  ui = {
+    style = "magit",
+    magit = {
+      show_header = true,
+      show_tag_line = false,
+    },
+  },
+})
+```
+
+### Compact Sections
+
+<ParamField path="ui.magit.compact_sections" type="boolean" default="false">
+  Remove blank lines between file sections for a more compact view.
+</ParamField>
+
+For a denser layout:
+
+```lua
+require("neomagit").setup({
+  ui = {
+    style = "magit",
+    magit = {
+      compact_sections = true,
+    },
+  },
+})
+```
+
+**Without compact_sections:**
+```
+Unstaged changes (2)
+modified    src/init.lua
+
+Staged changes (1)
+new file    src/feature.lua
+
+Untracked files (1)
+untracked   temp.txt
+```
+
+**With compact_sections:**
+```
+Unstaged changes (2)
+modified    src/init.lua
+Staged changes (1)
+new file    src/feature.lua
+Untracked files (1)
+untracked   temp.txt
+```
+
+## Signs Configuration
+
+When using classic style, you can customize the single-character signs:
+
+```lua
+require("neomagit").setup({
+  ui = {
+    style = "classic",
+  },
+  signs = {
+    staged = "✓",
+    unstaged = "±",
+    untracked = "?",
+    conflicted = "✗",
+  },
+})
+```
+
+<ParamField path="signs.staged" type="string" default="S">
+  Sign for staged files
+</ParamField>
+
+<ParamField path="signs.unstaged" type="string" default="U">
+  Sign for unstaged files
+</ParamField>
+
+<ParamField path="signs.untracked" type="string" default="?">
+  Sign for untracked files
+</ParamField>
+
+<ParamField path="signs.conflicted" type="string" default="!">
+  Sign for conflicted files
+</ParamField>
+
+<Note>
+Signs are only used in classic style. In Magit style, status words like "modified", "new file", "deleted" are used instead.
+</Note>
+
+## Disabling Highlights
+
+To disable all syntax highlighting:
+
+```lua
+require("neomagit").setup({
+  ui = {
+    highlights = false,
+  },
+})
+```
+
+See [Highlights](/configuration/highlights) for customizing individual highlight groups.
+
+## Complete Examples
+
+### Minimal Magit Style
+
+```lua
+require("neomagit").setup({
+  ui = {
+    style = "magit",
+    magit = {
+      show_header = true,
+      compact_sections = true,
+    },
+  },
+})
+```
+
+### Floating Window with Double Border
+
+```lua
+require("neomagit").setup({
+  ui = {
+    style = "magit",
+    float = true,
+    border = "double",
+    max_width = 100,
+  },
+})
+```
+
+### Classic Style with Custom Signs
+
+```lua
+require("neomagit").setup({
+  ui = {
+    style = "classic",
+  },
+  signs = {
+    staged = "✓",
+    unstaged = "±",
+    untracked = "◌",
+    conflicted = "✗",
+  },
+})
+```
+
+### Compact Magit with Minimal Header
+
+```lua
+require("neomagit").setup({
+  ui = {
+    style = "magit",
+    max_width = 80,
+    magit = {
+      show_header = true,
+      show_tag_line = false,
+      compact_sections = true,
+    },
+  },
+})
+```

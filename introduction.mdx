@@ -1,0 +1,260 @@
+---
+title: Welcome to Neomagit
+description: A powerful Neovim Git interface inspired by Emacs Magit
+mode: custom
+---
+
+<div className="relative overflow-hidden bg-gradient-to-br from-[#7aa2f7] via-[#565f89] to-[#1a1d27] dark:from-[#7aa2f7] dark:via-[#565f89] dark:to-[#0f1117] py-20">
+  <div className="max-w-6xl mx-auto px-6 lg:px-8">
+    <div className="grid lg:grid-cols-12 gap-12 items-center">
+      <div className="lg:col-span-7">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6">
+          Git workflows, perfected for Neovim
+        </h1>
+        <p className="text-lg sm:text-xl text-gray-100 dark:text-gray-200 max-w-2xl mb-8">
+          Neomagit brings the elegance of Magit's section-based interface to Neovim. Stage hunks, manage branches, and orchestrate complex Git operations without leaving your editor.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <a
+            href="/quickstart"
+            className="inline-flex items-center px-6 py-3 rounded-lg bg-white text-[#7aa2f7] font-semibold hover:bg-gray-100 transition-colors"
+          >
+            Get Started
+          </a>
+          <a
+            href="/reference/commands"
+            className="inline-flex items-center px-6 py-3 rounded-lg border-2 border-white/30 bg-white/10 text-white font-semibold hover:bg-white/20 transition-colors"
+          >
+            View Commands
+          </a>
+        </div>
+      </div>
+      <div className="lg:col-span-5 hidden lg:block">
+        <div className="relative">
+          <div className="absolute inset-0 bg-gradient-to-tr from-[#bb9af7]/20 to-transparent rounded-2xl blur-3xl"></div>
+          <div className="relative bg-[#1a1d27] dark:bg-[#0f1117] rounded-xl border border-white/10 p-6 shadow-2xl">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-3 h-3 rounded-full bg-red-400"></div>
+              <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+              <div className="w-3 h-3 rounded-full bg-green-400"></div>
+            </div>
+            <pre className="text-sm text-gray-300 dark:text-gray-400 overflow-x-auto">
+              <code>{`Head:     main
+Merge:    origin/main
+Push:     origin/main
+
+Unstaged changes (2)
+  modified  src/init.lua
+  modified  README.md
+
+Staged changes (1)
+  new file  docs/guide.md`}</code>
+            </pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+    Quick start
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Get up and running with Neomagit in three simple steps
+  </p>
+
+  <Steps>
+    <Step title="Install the plugin">
+      Add Neomagit to your Neovim configuration using your preferred plugin manager:
+
+      ```lua lazy.nvim
+      {
+        "SyedMuzamilM/neomagit",
+        config = function()
+          require("neomagit").setup()
+        end,
+      }
+      ```
+
+      Requires Neovim 0.9+ and Git 2.30+.
+    </Step>
+
+    <Step title="Open the status buffer">
+      Press `<leader>gg` (default keymap) or run `:Neomagit` to open the status buffer:
+
+      ```vim
+      :Neomagit
+      ```
+
+      The status buffer displays your repository state organized in collapsible sections.
+    </Step>
+
+    <Step title="Stage and commit your first change">
+      Navigate to a file and press `s` to stage it, then press `c` to open the commit popup:
+
+      - Use `s` to stage files or hunks under the cursor
+      - Use `c` to open commit options, then `c` again to commit
+      - Press `P` to quick-push your changes
+
+      <Accordion title="View example status buffer output">
+      ```
+      Head:     main (abc1234)
+      Push:     origin/main
+
+      Unstaged changes (2)
+        modified  lua/neomagit/config.lua
+        modified  README.md
+
+      Staged changes (1)
+        new file  lua/neomagit/init.lua
+      ```
+      </Accordion>
+    </Step>
+  </Steps>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+    Core features
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Everything you need for efficient Git workflows in Neovim
+  </p>
+
+  <CardGroup cols={2}>
+    <Card title="Section-based interface" icon="table-list" href="/concepts/status-buffer">
+      Navigate Git state using foldable sections for staged, unstaged, and untracked changes
+    </Card>
+    <Card title="Hunk-level staging" icon="code-compare" href="/guides/staging">
+      Stage, unstage, or discard individual hunks without leaving the status buffer
+    </Card>
+    <Card title="Commit workflows" icon="code-commit" href="/guides/commits">
+      Commit, amend, fixup, and squash with interactive popups and previews
+    </Card>
+    <Card title="Branch management" icon="code-branch" href="/guides/branches">
+      Create, switch, rename, and delete branches with upstream tracking
+    </Card>
+    <Card title="Remote operations" icon="cloud" href="/guides/remotes">
+      Add, configure, and manage remotes with set-url, rename, and remove flows
+    </Card>
+    <Card title="Stash operations" icon="box-archive" href="/guides/stash">
+      Create, apply, pop, and drop stashes with advanced options like keep-index
+    </Card>
+    <Card title="Fetch, push, pull" icon="arrows-rotate" href="/guides/fetch-push-pull">
+      Upstream-aware fetch, push with force-with-lease, and rebase pull mode
+    </Card>
+    <Card title="Rebase & cherry-pick" icon="code-merge" href="/guides/rebase">
+      Interactive rebase, cherry-pick, revert, and reset operations
+    </Card>
+  </CardGroup>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+    Explore the documentation
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Jump into detailed guides and configuration options
+  </p>
+
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <a
+      href="/concepts/workflows"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#7aa2f7] dark:hover:border-[#7aa2f7] overflow-hidden no-underline transition-colors bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="p-6">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+          Core concepts
+        </h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          Understand status buffers, sections, and workflow patterns
+        </p>
+        <div className="flex items-center gap-2 text-sm font-medium text-[#7aa2f7] group-hover:text-[#bb9af7] transition-colors">
+          <span>Learn the fundamentals</span>
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+
+    <a
+      href="/configuration/setup"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#7aa2f7] dark:hover:border-[#7aa2f7] overflow-hidden no-underline transition-colors bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="p-6">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+          Configuration
+        </h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          Customize keymaps, UI styles, and highlight groups
+        </p>
+        <div className="flex items-center gap-2 text-sm font-medium text-[#7aa2f7] group-hover:text-[#bb9af7] transition-colors">
+          <span>Customize your setup</span>
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+
+    <a
+      href="/guides/staging"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#7aa2f7] dark:hover:border-[#7aa2f7] overflow-hidden no-underline transition-colors bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="p-6">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+          Guides
+        </h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          Step-by-step walkthroughs for staging, commits, branches, and more
+        </p>
+        <div className="flex items-center gap-2 text-sm font-medium text-[#7aa2f7] group-hover:text-[#bb9af7] transition-colors">
+          <span>Browse all guides</span>
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+
+    <a
+      href="/reference/api"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#7aa2f7] dark:hover:border-[#7aa2f7] overflow-hidden no-underline transition-colors bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="p-6">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+          API reference
+        </h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          Complete Lua API documentation and command reference
+        </p>
+        <div className="flex items-center gap-2 text-sm font-medium text-[#7aa2f7] group-hover:text-[#bb9af7] transition-colors">
+          <span>Explore the API</span>
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div className="mt-20 mb-16 max-w-5xl mx-auto px-6">
+  <div className="rounded-2xl border border-gray-200 dark:border-[#27272a] bg-gradient-to-br from-[#7aa2f7]/10 via-[#bb9af7]/5 to-transparent dark:from-[#7aa2f7]/20 dark:via-[#bb9af7]/10 dark:to-transparent p-8 sm:p-12">
+    <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-4">
+      Ready to streamline your Git workflow?
+    </h2>
+    <p className="text-base text-gray-600 dark:text-gray-400 mb-6 max-w-2xl">
+      Install Neomagit and experience Git operations the way they should be: fast, visual, and integrated into your editor.
+    </p>
+    <a
+      href="/installation"
+      className="inline-flex items-center px-6 py-3 rounded-lg bg-[#7aa2f7] text-white font-semibold hover:bg-[#6a92e7] transition-colors"
+    >
+      Install Neomagit
+    </a>
+  </div>
+</div>

@@ -1,0 +1,422 @@
+---
+title: API
+description: Lua API reference for programmatic access to Neomagit
+---
+
+Neomagit provides a Lua API for programmatic access to all Git operations. This allows you to create custom commands, keybindings, and integrations.
+
+## Setup
+
+### require('neomagit').setup(opts)
+
+Initializes Neomagit with custom configuration.
+
+**Signature:**
+```lua
+function setup(opts: table|nil)
+```
+
+**Parameters:**
+
+<ParamField path="opts" type="table" optional>
+  Configuration options table
+</ParamField>
+
+<ParamField path="opts.keymaps" type="string" default="default">
+  Keymap mode: `"default"` enables global `<leader>gg` mapping, `"none"` disables it
+</ParamField>
+
+<ParamField path="opts.signs" type="table">
+  Status sign characters for different file states
+</ParamField>
+
+<ParamField path="opts.signs.staged" type="string" default="S">
+  Sign for staged files
+</ParamField>
+
+<ParamField path="opts.signs.unstaged" type="string" default="U">
+  Sign for unstaged/modified files
+</ParamField>
+
+<ParamField path="opts.signs.untracked" type="string" default="?">
+  Sign for untracked files
+</ParamField>
+
+<ParamField path="opts.signs.conflicted" type="string" default="!">
+  Sign for conflicted files
+</ParamField>
+
+<ParamField path="opts.ui" type="table">
+  UI configuration options
+</ParamField>
+
+<ParamField path="opts.ui.style" type="string" default="magit">
+  UI style: `"magit"` for Magit-like layout, `"classic"` for previous neomagit layout
+</ParamField>
+
+<ParamField path="opts.ui.float" type="boolean" default={false}>
+  Open status buffer in floating window
+</ParamField>
+
+<ParamField path="opts.ui.border" type="string" default="rounded">
+  Border style for floating windows: `"none"`, `"single"`, `"double"`, `"rounded"`, `"solid"`, `"shadow"`
+</ParamField>
+
+<ParamField path="opts.ui.max_width" type="number" default={120}>
+  Maximum width of the status buffer
+</ParamField>
+
+<ParamField path="opts.ui.highlights" type="boolean" default={true}>
+  Enable syntax highlighting in status buffer
+</ParamField>
+
+<ParamField path="opts.ui.magit" type="table">
+  Magit-style specific options (only applies when `ui.style = "magit"`)
+</ParamField>
+
+<ParamField path="opts.ui.magit.show_header" type="boolean" default={true}>
+  Show Head/Merge/Push/Tag header lines
+</ParamField>
+
+<ParamField path="opts.ui.magit.show_tag_line" type="boolean" default={true}>
+  Show tag line in header
+</ParamField>
+
+<ParamField path="opts.ui.magit.compact_sections" type="boolean" default={false}>
+  Use compact section layout
+</ParamField>
+
+<ParamField path="opts.git" type="table">
+  Git executable configuration
+</ParamField>
+
+<ParamField path="opts.git.bin" type="string" default="git">
+  Path to git executable
+</ParamField>
+
+<ParamField path="opts.git.timeout_ms" type="number" default={15000}>
+  Timeout for git operations in milliseconds
+</ParamField>
+
+<ParamField path="opts.confirm" type="table">
+  Confirmation dialog settings
+</ParamField>
+
+<ParamField path="opts.confirm.destructive" type="boolean" default={true}>
+  Require confirmation for destructive operations (discard, reset, force push, etc.)
+</ParamField>
+
+**Example:**
+
+```lua
+require('neomagit').setup({
+  keymaps = "default",
+  signs = {
+    staged = "✓",
+    unstaged = "✗",
+    untracked = "★",
+    conflicted = "!",
+  },
+  ui = {
+    style = "magit",
+    float = false,
+    border = "rounded",
+    max_width = 120,
+    highlights = true,
+    magit = {
+      show_header = true,
+      show_tag_line = true,
+      compact_sections = false,
+    },
+  },
+  git = {
+    bin = "git",
+    timeout_ms = 15000,
+  },
+  confirm = {
+    destructive = true,
+  },
+})
+```
+
+## Status Buffer
+
+### require('neomagit').open(opts)
+
+Opens the Neomagit status buffer for a Git repository.
+
+**Signature:**
+```lua
+function open(opts: table|nil)
+```
+
+**Parameters:**
+
+<ParamField path="opts" type="table" optional>
+  Options for opening the status buffer
+</ParamField>
+
+<ParamField path="opts.cwd" type="string" optional>
+  Path to use for repository discovery. If not provided, uses the current buffer's file path.
+</ParamField>
+
+**Behavior:**
+- Discovers the Git repository from the provided path or current buffer
+- Creates or retrieves an existing session for the repository
+- Opens the status UI in a new buffer
+- Shows error notification if repository cannot be found
+
+**Example:**
+
+```lua
+-- Open status for current buffer's repository
+require('neomagit').open()
+
+-- Open status for specific directory
+require('neomagit').open({ cwd = '/path/to/repo' })
+
+-- Create custom command
+vim.api.nvim_create_user_command('MagitOpen', function()
+  require('neomagit').open()
+end, {})
+
+-- Create keymap
+vim.keymap.set('n', '<leader>gs', function()
+  require('neomagit').open()
+end, { desc = 'Git status' })
+```
+
+### require('neomagit').refresh()
+
+Refreshes the current Neomagit status buffer.
+
+**Signature:**
+```lua
+function refresh()
+```
+
+**Parameters:** None
+
+**Behavior:**
+- Refreshes the currently open status buffer
+- Updates all sections with latest Git state
+- Preserves cursor position when possible
+- No-op if no status buffer is currently open
+
+**Example:**
+
+```lua
+-- Refresh the status buffer
+require('neomagit').refresh()
+
+-- Auto-refresh on file save
+vim.api.nvim_create_autocmd('BufWritePost', {
+  pattern = '*',
+  callback = function()
+    require('neomagit').refresh()
+  end,
+})
+
+-- Create custom refresh command
+vim.api.nvim_create_user_command('MagitRefresh', function()
+  require('neomagit').refresh()
+end, {})
+```
+
+## Actions
+
+### require('neomagit').run(action, opts)
+
+Executes a Neomagit action programmatically.
+
+**Signature:**
+```lua
+function run(action: string, opts: table|nil)
+```
+
+**Parameters:**
+
+<ParamField path="action" type="string" required>
+  The action to execute. Must be one of the available actions listed below.
+</ParamField>
+
+<ParamField path="opts" type="table" optional>
+  Options for the action
+</ParamField>
+
+<ParamField path="opts.open" type="boolean" default={false}>
+  If `true`, opens the status buffer before running the action (if not already open)
+</ParamField>
+
+**Available Actions:**
+
+<ResponseField name="stage" type="action">
+  Stage file or hunk at cursor position
+</ResponseField>
+
+<ResponseField name="unstage" type="action">
+  Unstage file or hunk at cursor position
+</ResponseField>
+
+<ResponseField name="discard" type="action">
+  Discard changes for file or hunk at cursor position
+</ResponseField>
+
+<ResponseField name="commit" type="action">
+  Open commit popup with commit options
+</ResponseField>
+
+<ResponseField name="branch" type="action">
+  Open branch management popup
+</ResponseField>
+
+<ResponseField name="remote" type="action">
+  Open remote management popup
+</ResponseField>
+
+<ResponseField name="stash" type="action">
+  Open stash management popup
+</ResponseField>
+
+<ResponseField name="fetch" type="action">
+  Execute git fetch operation
+</ResponseField>
+
+<ResponseField name="push" type="action">
+  Execute git push operation
+</ResponseField>
+
+<ResponseField name="pull" type="action">
+  Execute git pull operation
+</ResponseField>
+
+<ResponseField name="pushpull" type="action">
+  Open push/pull popup for advanced options
+</ResponseField>
+
+<ResponseField name="rebase" type="action">
+  Open rebase management popup
+</ResponseField>
+
+<ResponseField name="cherry_pick" type="action">
+  Open cherry-pick popup
+</ResponseField>
+
+<ResponseField name="revert" type="action">
+  Open revert popup
+</ResponseField>
+
+<ResponseField name="reset" type="action">
+  Open reset popup
+</ResponseField>
+
+<ResponseField name="log" type="action">
+  Show full commit log view
+</ResponseField>
+
+**Example:**
+
+```lua
+-- Run an action with auto-open
+require('neomagit').run('log', { open = true })
+
+-- Create custom commands for specific actions
+vim.api.nvim_create_user_command('GitCommit', function()
+  require('neomagit').run('commit', { open = true })
+end, {})
+
+vim.api.nvim_create_user_command('GitPush', function()
+  require('neomagit').run('push', { open = true })
+end, {})
+
+-- Create keymaps for quick actions
+vim.keymap.set('n', '<leader>gc', function()
+  require('neomagit').run('commit', { open = true })
+end, { desc = 'Git commit' })
+
+vim.keymap.set('n', '<leader>gp', function()
+  require('neomagit').run('push', { open = true })
+end, { desc = 'Git push' })
+
+vim.keymap.set('n', '<leader>gb', function()
+  require('neomagit').run('branch', { open = true })
+end, { desc = 'Git branch' })
+
+vim.keymap.set('n', '<leader>gl', function()
+  require('neomagit').run('log', { open = true })
+end, { desc = 'Git log' })
+```
+
+## Error Handling
+
+All API functions handle errors gracefully:
+
+- `open()` shows an error notification if the repository cannot be found
+- `run()` validates the action name and shows an error for unknown actions
+- Git operation failures are displayed as notifications
+- Failed operations do not crash or leave the status buffer in an invalid state
+
+**Example error handling:**
+
+```lua
+-- The API handles errors internally via notifications
+require('neomagit').open({ cwd = '/not/a/git/repo' })
+-- Shows: "[neomagit] Could not resolve repository"
+
+require('neomagit').run('invalid_action', { open = true })
+-- Shows: "[neomagit] Unknown action: invalid_action"
+```
+
+## Integration Examples
+
+### Custom Workflow Commands
+
+```lua
+-- Quick commit and push
+vim.api.nvim_create_user_command('GitCommitPush', function()
+  require('neomagit').open()
+  require('neomagit').run('commit')
+  -- After commit, user can manually push with 'P' or run push command
+end, {})
+
+-- Fetch all remotes
+vim.keymap.set('n', '<leader>gf', function()
+  require('neomagit').run('fetch', { open = true })
+end, { desc = 'Git fetch' })
+```
+
+### Statusline Integration
+
+```lua
+-- Get current branch (requires accessing internal state)
+local function git_branch()
+  local session = require('neomagit.state.session').current()
+  if session and session.head then
+    return session.head.branch or 'detached'
+  end
+  return ''
+end
+```
+
+### Auto-refresh on Focus
+
+```lua
+-- Refresh when focusing Neovim
+vim.api.nvim_create_autocmd('FocusGained', {
+  pattern = '*',
+  callback = function()
+    require('neomagit').refresh()
+  end,
+})
+```
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Commands" icon="terminal" href="/reference/commands">
+    Vim command reference
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/setup">
+    Configuration guide and examples
+  </Card>
+</CardGroup>

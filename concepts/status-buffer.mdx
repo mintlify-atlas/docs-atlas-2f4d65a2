@@ -1,0 +1,309 @@
+---
+title: Status Buffer
+description: Understanding the Neomagit status buffer and how it displays your repository state
+icon: window
+---
+
+The status buffer is the central interface of Neomagit, inspired by Magit's status view. It provides a comprehensive, interactive overview of your Git repository's current state.
+
+## What is the Status Buffer?
+
+The status buffer is a special Neovim buffer that displays:
+- Current branch and upstream tracking information
+- Staged, unstaged, untracked, and conflicted files
+- Commit history and unpulled/unmerged commits
+- Stashes, worktrees, and submodules
+- Inline diff hunks for modified files
+
+Unlike a static `git status` output, the status buffer is **interactive** - you can stage files, discard changes, commit, and perform other Git operations directly from the buffer using keyboard shortcuts.
+
+## Opening the Status Buffer
+
+Open the status buffer using the `:Neomagit` command:
+
+```vim
+:Neomagit
+```
+
+The buffer is created with these properties:
+- `buftype=nofile` - Not associated with a file
+- `modifiable=false` - Read-only, modified through actions
+- `filetype=neomagit` - Enables syntax highlighting
+- Buffer name: `Neomagit://<repo-path>`
+
+## Status Buffer Layout
+
+The layout depends on your configured UI style (`magit` or `classic`).
+
+### Magit Style (Default)
+
+The modern Magit-inspired style displays:
+
+```
+Head:   main Initial commit
+Merge:  origin/main
+Push:   origin/main
+Tag:    v1.0.0 (a1b2c3d)
+
+Unstaged changes (2)
+modified     src/main.lua
+deleted      old_file.txt
+
+Untracked files (1)
+untracked    new_file.lua
+
+Staged changes (1)
+new file     feature.lua
+```
+
+**Header Lines** (when `ui.magit.show_header = true`):
+- **Head**: Current branch/commit and latest commit message
+- **Merge**: Upstream branch (if configured) and its latest commit
+- **Push**: Push target branch and its latest commit
+- **Tag**: Most recent tag on HEAD (when `ui.magit.show_tag_line = true`)
+- **Op**: Current Git operation (merge, rebase, cherry-pick, etc.)
+
+The header is built in `lua/neomagit/ui/status.lua:451-473`:
+
+```lua
+local function push_header_line(lines, line_map, label, ref, subject, sep)
+  local label_text = string.format("%-7s", label .. ":")
+  local text = label_text
+  local meta = {
+    kind = "header",
+    label_end = #label_text,
+  }
+
+  if ref and ref ~= "" then
+    meta.ref_start = #text
+    text = text .. ref
+    meta.ref_end = #text
+  end
+
+  if subject and subject ~= "" then
+    local separator = sep or " "
+    text = text .. separator
+    meta.subject_start = #text
+    text = text .. subject
+  end
+
+  push(lines, line_map, text, meta)
+end
+```
+
+### Classic Style
+
+The classic style uses a more compact format:
+
+```
+Neomagit
+Repo: /home/user/project
+Branch: main -> origin/main [ahead 0, behind 0]
+
+[-] Staged (1)
+  S src/feature.lua
+[-] Unstaged (2)
+  U src/main.lua
+  U old_file.txt
+[+] Untracked (1)
+```
+
+Each section shows:
+- `[+]` or `[-]` indicating folded/unfolded state
+- Section name and item count
+- File list with status codes (`S` = staged, `U` = unstaged, `?` = untracked, `!` = conflicted)
+
+## Buffer-Local Keymaps
+
+The status buffer has many buffer-local keymaps defined in `lua/neomagit/ui/status.lua:800-872`:
+
+<CardGroup cols={2}>
+  <Card title="Navigation" icon="arrows-up-down">
+    - `j/k` - Move cursor up/down
+    - `Tab` - Toggle section fold/unfold
+    - `?` - Toggle help display
+  </Card>
+
+  <Card title="Basic Operations" icon="wand-magic-sparkles">
+    - `s` - Stage item under cursor
+    - `u` - Unstage item under cursor
+    - `x` - Discard item under cursor
+    - `g` - Refresh status buffer
+    - `q` - Close status buffer
+  </Card>
+
+  <Card title="Commits" icon="code-commit">
+    - `c` - Commit popup menu
+    - `C` - Quick commit (prompt for message)
+  </Card>
+
+  <Card title="Branches & Remotes" icon="code-branch">
+    - `b` - Branch popup menu
+    - `m` - Remote popup menu
+    - `O` - Quick add remote
+  </Card>
+
+  <Card title="Network Operations" icon="cloud">
+    - `f` - Fetch popup menu
+    - `p` - Push/Pull popup menu
+    - `P` - Quick push
+    - `U` - Quick pull
+  </Card>
+
+  <Card title="Advanced" icon="flask">
+    - `z` - Stash popup menu
+    - `r` - Rebase popup menu
+    - `A` - Cherry-pick popup menu
+    - `v` - Revert popup menu
+    - `R` - Reset popup menu
+    - `l` - Open full log view
+  </Card>
+</CardGroup>
+
+Keymaps are attached in the `attach_keymaps` function:
+
+```lua:lua/neomagit/ui/status.lua
+local function attach_keymaps(buf)
+  local function map(lhs, rhs, desc)
+    vim.keymap.set("n", lhs, rhs, { buffer = buf, silent = true, nowait = true, desc = desc })
+  end
+
+  map("q", function()
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end, "Close neomagit")
+  
+  map("g", function()
+    M.refresh()
+  end, "Refresh status")
+  
+  map("s", function()
+    require("neomagit.actions.core").stage_from_cursor()
+  end, "Stage item")
+  -- ... more keymaps
+end
+```
+
+## Refresh Behavior
+
+The status buffer automatically refreshes after most Git operations. You can also manually refresh with `g`.
+
+**Automatic Refresh**:
+
+When you perform operations like staging, committing, or pushing, Neomagit automatically refreshes the status buffer through `lua/neomagit/actions/core.lua:39-41`:
+
+```lua:lua/neomagit/actions/core.lua
+local function with_refresh(session)
+  ui.refresh(session)
+end
+```
+
+This is called after successful operations in `run_serial` (line 43-64).
+
+**Manual Refresh**:
+
+Press `g` to trigger a manual refresh:
+
+```lua:lua/neomagit/ui/status.lua
+function M.refresh(session)
+  session = session or state.current()
+  if not session then
+    notify("No active neomagit session", vim.log.levels.WARN)
+    return
+  end
+
+  state.refresh(session, function(err)
+    if err then
+      notify(err, vim.log.levels.ERROR)
+      return
+    end
+    M.render(session)
+  end)
+end
+```
+
+The refresh process:
+1. Collects fresh Git status data (via `lua/neomagit/git/status.lua:143-196`)
+2. Parses porcelain output, diffs, logs, stashes, worktrees, and submodules
+3. Updates the session snapshot
+4. Re-renders the buffer with new data
+
+## UI Styles
+
+Neomagit supports two UI styles configured via `setup()`:
+
+### Magit Style
+
+```lua
+require('neomagit').setup({
+  ui = {
+    style = "magit",  -- default
+    magit = {
+      show_header = true,        -- Show Head/Merge/Push/Tag lines
+      show_tag_line = true,      -- Show Tag line in header
+      compact_sections = false,  -- Add blank lines between sections
+    },
+  },
+})
+```
+
+Features:
+- Modern header with branch tracking info
+- Status words ("modified", "new file", "deleted") instead of codes
+- Cleaner visual hierarchy
+- Optional compact mode
+
+### Classic Style
+
+```lua
+require('neomagit').setup({
+  ui = {
+    style = "classic",
+  },
+})
+```
+
+Features:
+- Simple tree-like layout with `[+]`/`[-]` fold indicators
+- Single-letter status codes (`S`, `U`, `?`, `!`)
+- Repository path displayed prominently
+- Ahead/behind counts in branch line
+
+## Line Metadata
+
+Every line in the status buffer has associated metadata stored in `session.line_map`. This enables Neomagit to know what's under your cursor.
+
+Example metadata for a file line:
+
+```lua
+{
+  kind = "file",
+  section = "unstaged",
+  path = "src/main.lua",
+  entry = { path = "src/main.lua", code = "M" },
+  style = "magit",
+  status_start = 0,
+  status_end = 12,
+  path_start = 14,
+}
+```
+
+Metadata types:
+- `kind`: "title", "meta", "header", "section", "file", "hunk", "commit", "stash", "worktree", "submodule"
+- `section`: "staged", "unstaged", "untracked", "conflicted"
+
+This metadata powers context-aware operations - when you press `s` to stage, Neomagit knows exactly what file or hunk you're on.
+
+<Tip>
+  The status buffer is not a regular file buffer. Don't try to edit it directly - use the provided keymaps to interact with Git.
+</Tip>
+
+## Related Topics
+
+<CardGroup cols={2}>
+  <Card title="Sections" icon="list" href="/concepts/sections">
+    Learn about the different section types and how to navigate them
+  </Card>
+  <Card title="Workflows" icon="diagram-project" href="/concepts/workflows">
+    Common Git workflows using the status buffer
+  </Card>
+</CardGroup>

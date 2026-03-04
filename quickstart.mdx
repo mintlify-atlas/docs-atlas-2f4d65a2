@@ -1,80 +1,249 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get started with Neomagit in minutes
+icon: rocket
 ---
 
-## Get started in three steps
+This guide will walk you through your first Git operations using Neomagit. By the end, you'll know how to stage changes, make commits, and push to a remote repository.
 
-Get your documentation site running locally and make your first customization.
+<Note>
+  Before starting, ensure you have Neomagit installed. See the [installation guide](/installation) if you haven't set it up yet.
+</Note>
 
-### Step 1: Set up your local environment
+## Open the status buffer
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+There are two ways to open the Neomagit status buffer:
+
+<Tabs>
+  <Tab title="Using default keymap">
+    Press `<leader>gg` (by default, `<leader>` is the space or backslash key):
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    ```vim
+    <leader>gg
+    ```
+  </Tab>
+  <Tab title="Using command">
+    Run the `:Neomagit` command:
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```vim
+    :Neomagit
+    ```
+  </Tab>
+</Tabs>
 
-### Step 2: Deploy your changes
+The status buffer will open, showing your repository state organized in sections:
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+```
+Head:     main (abc1234)
+Merge:    origin/main
+Push:     origin/main
+
+Unstaged changes (2)
+  modified  lua/neomagit/config.lua
+  modified  README.md
+
+Staged changes (0)
+
+Untracked files (1)
+  new file  test.lua
+```
+
+## Navigate sections
+
+Use these keys to navigate the status buffer:
+
+- `j` / `k` - Move cursor down/up
+- `<Tab>` - Fold/unfold the section under cursor
+- `g` - Refresh the status buffer
+- `?` - Toggle help overlay
+- `q` - Close the status buffer
+
+<Tip>
+  Press `?` at any time to see a quick reference of all available keybindings.
+</Tip>
+
+## Stage and unstage changes
+
+### Stage a file
+
+1. Move your cursor to a file in the "Unstaged changes" section
+2. Press `s` to stage the entire file
+
+The file will move to the "Staged changes" section.
+
+### Stage a hunk
+
+To stage only part of a file:
+
+1. Move your cursor to a file in the "Unstaged changes" section
+2. Press `<Tab>` to expand and see individual hunks
+3. Move to a specific hunk
+4. Press `s` to stage just that hunk
+
+```
+Unstaged changes (1)
+▾ modified  lua/config.lua
+  @@ -10,7 +10,8 @@ local defaults = {
+     keymaps = "default",
+  +  signs = { staged = "S" },
+     ui = { style = "magit" },
+```
+
+### Unstage changes
+
+If you staged something by mistake:
+
+1. Move your cursor to a file in the "Staged changes" section
+2. Press `u` to unstage it
+
+The file will move back to "Unstaged changes".
+
+## Make your first commit
+
+Once you've staged your changes:
+
+<Steps>
+  <Step title="Open the commit popup">
+    Press `c` to open the commit popup. You'll see options like:
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
+    ```
+    Commit
+    c  commit
+    a  amend
+    f  fixup
+    s  squash
+    ```
+  </Step>
+
+  <Step title="Choose commit type">
+    Press `c` again to create a regular commit. This will open your configured Git editor (usually Vim/Neovim).
+  </Step>
+
+  <Step title="Write commit message">
+    Write your commit message in the editor:
+    
+    ```
+    Add new configuration options
+
+    - Added signs configuration
+    - Updated UI defaults
+    ```
+
+    Save and close the editor (`:wq` in Vim/Neovim).
+  </Step>
+</Steps>
+
+<Accordion title="Quick commit shortcut">
+  Press `C` (capital C) to skip the commit popup and go straight to writing your commit message.
 </Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+## Push your changes
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+After committing, push your changes to the remote repository:
 
-### Step 3: Go live
+### Quick push
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+Press `P` (capital P) to push to your configured upstream branch.
+
+```vim
+Press P
+→ Pushing to origin/main...
+→ Done!
+```
+
+### Push with options
+
+For more control, press `p` (lowercase) to open the push/pull popup:
+
+```
+Push/Pull
+P  push
+U  pull
+f  force-with-lease
+p  push (select remote)
+u  pull (select remote)
+```
+
+- Press `P` for a standard push
+- Press `f` for force-with-lease (safer than force)
+- Press `p` to select a specific remote and branch
+
+## View changes before committing
+
+To see what you're about to commit:
+
+1. Move your cursor to a file
+2. Press `<Tab>` to expand and view the diff inline
+3. The diff shows added lines (`+`) and removed lines (`-`)
+
+```
+Staged changes (1)
+▾ modified  README.md
+  @@ -5,3 +5,5 @@ Neomagit is a Git interface for Neovim
+     ## Installation
+  +
+  +  See the installation guide for details.
+```
+
+## Common workflows
+
+### Stage all unstaged files
+
+1. Move to the "Unstaged changes" section header
+2. Press `s` to stage all files in that section
+
+### Discard unwanted changes
+
+<Warning>
+  Discarding changes is **permanent** and cannot be undone!
+</Warning>
+
+1. Move to a file or hunk in "Unstaged changes"
+2. Press `x` to discard
+3. Confirm when prompted
+
+### Refresh the status buffer
+
+If you make changes outside Neomagit (like switching branches in a terminal), press `g` to refresh the status buffer.
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Core concepts" icon="book" href="/concepts/status-buffer">
+    Learn how the status buffer and sections work
+  </Card>
+  <Card title="Staging guide" icon="layer-group" href="/guides/staging">
+    Master file and hunk staging techniques
+  </Card>
+  <Card title="Commit workflows" icon="code-commit" href="/guides/commits">
+    Explore amend, fixup, and squash commits
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/setup">
+    Customize keymaps, UI style, and more
+  </Card>
 </CardGroup>
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+## Keyboard reference
+
+| Key | Action |
+| --- | ------ |
+| `q` | Close status buffer |
+| `g` | Refresh |
+| `<Tab>` | Fold/unfold section |
+| `?` | Toggle help |
+| `s` | Stage file/hunk |
+| `u` | Unstage file/hunk |
+| `x` | Discard changes |
+| `c` | Commit popup |
+| `C` | Quick commit |
+| `P` | Quick push |
+| `U` | Quick pull |
+| `p` | Push/pull popup |
+| `b` | Branch popup |
+| `m` | Remote popup |
+| `z` | Stash popup |
+| `l` | Log view |
+
+<Tip>
+  Press `?` in the status buffer to see the full list of keybindings with descriptions.
+</Tip>

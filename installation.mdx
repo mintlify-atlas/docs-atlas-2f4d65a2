@@ -1,0 +1,151 @@
+---
+title: Installation
+description: Install Neomagit and get it running in your Neovim setup
+---
+
+Neomagit is a Neovim Git plugin that brings Magit-style workflows to your editor.
+
+## Requirements
+
+Before installing Neomagit, ensure your system meets these requirements:
+
+- **Neovim 0.9+** - Required for the latest API features
+- **Git 2.30+** - Needed for modern Git commands and options
+
+<Tip>
+Verify your versions by running `nvim --version` and `git --version` in your terminal.
+</Tip>
+
+## Installation methods
+
+<Steps>
+  <Step title="Choose your plugin manager">
+    Select the installation method that matches your Neovim plugin manager.
+  </Step>
+
+  <Step title="Install Neomagit">
+    <CodeGroup>
+    ```lua lazy.nvim (Git URL)
+    {
+      "your-org/neomagit",
+      config = function()
+        require("neomagit").setup()
+      end,
+    }
+    ```
+
+    ```lua lazy.nvim (Local path)
+    {
+      dir = "/absolute/path/to/neomagit",
+      name = "neomagit",
+      config = function()
+        require("neomagit").setup()
+      end,
+    }
+    ```
+
+    ```lua packer.nvim
+    use({
+      "your-org/neomagit",
+      config = function()
+        require("neomagit").setup()
+      end,
+    })
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Basic setup">
+    The minimal setup requires just a single line:
+
+    ```lua
+    require("neomagit").setup()
+    ```
+
+    This enables default keymaps and settings. You can customize the configuration later.
+  </Step>
+
+  <Step title="Restart Neovim">
+    After adding the plugin configuration, restart Neovim or run `:Lazy sync` (for lazy.nvim) or `:PackerSync` (for packer.nvim).
+  </Step>
+</Steps>
+
+## Configuration options
+
+Customize Neomagit by passing options to `setup()`:
+
+```lua
+require("neomagit").setup({
+  keymaps = "default", -- "default" | "none"
+  signs = {
+    staged = "S",
+    unstaged = "U",
+    untracked = "?",
+    conflicted = "!",
+  },
+  ui = {
+    style = "magit", -- "magit" | "classic"
+    float = false,
+    border = "rounded",
+    max_width = 120,
+    highlights = true,
+    magit = {
+      show_header = true, -- Head/Merge/Push/Tag lines
+      show_tag_line = true,
+      compact_sections = false,
+    },
+  },
+  git = {
+    bin = "git",
+    timeout_ms = 15000,
+  },
+  confirm = {
+    destructive = true,
+  },
+})
+```
+
+<Accordion title="Configuration details">
+  - `keymaps` - Set to `"default"` to enable `<leader>gg` binding, or `"none"` to define your own
+  - `ui.style` - Use `"magit"` for Magit-like layout or `"classic"` for traditional neomagit layout
+  - `ui.float` - Open status buffer in a floating window instead of a split
+  - `git.timeout_ms` - Maximum time in milliseconds for Git operations
+  - `confirm.destructive` - Prompt before destructive operations like discard
+</Accordion>
+
+## Verify installation
+
+<Steps>
+  <Step title="Check plugin is loaded">
+    Run the following command in Neovim:
+
+    ```vim
+    :Neomagit
+    ```
+
+    This should open the Neomagit status buffer.
+  </Step>
+
+  <Step title="Test the global keymap">
+    If you're using default keymaps, press `<leader>gg` in normal mode (usually `\gg`).
+
+    The status buffer should appear showing your repository status.
+  </Step>
+
+  <Step title="Check available commands">
+    Neomagit provides several commands:
+
+    - `:Neomagit` - Open status buffer
+    - `:NeomagitLog` - Open log view
+    - `:NeomagitBranch` - Branch operations
+    - `:NeomagitRefresh` - Refresh current buffer
+  </Step>
+</Steps>
+
+<Warning>
+If Neomagit fails to open, ensure you're inside a Git repository. Neomagit automatically discovers the repository from your current file or directory.
+</Warning>
+
+## Next steps
+
+Now that Neomagit is installed, learn how to use it in the [Quickstart guide](/quickstart).

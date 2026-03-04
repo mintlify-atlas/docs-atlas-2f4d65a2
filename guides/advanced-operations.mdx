@@ -1,0 +1,366 @@
+---
+title: Advanced Operations
+description: Cherry-pick, revert, reset, and manage worktrees and submodules in Neomagit
+---
+
+Neomagit provides advanced Git operations for commit manipulation, history management, and working with complex repository structures.
+
+## Cherry-Pick
+
+Cherry-picking applies a commit from one branch to your current branch, creating a new commit with the same changes.
+
+Press `A` (capital A) in the status buffer to open the cherry-pick popup.
+
+You can also use:
+```vim
+:NeomagitCherryPick
+```
+
+### Starting a Cherry-Pick
+
+When no cherry-pick is in progress:
+
+1. Press `A` to open the popup
+2. Select a commit from:
+   - Recent commits shown in the log
+   - Enter a commit hash manually
+
+This runs `git cherry-pick <commit-hash>`.
+
+The selected commit's changes are applied to your current branch as a new commit.
+
+### Handling Cherry-Pick in Progress
+
+If conflicts occur during cherry-pick, the operation pauses. The status buffer shows:
+```
+Operation: cherry-pick in progress
+```
+
+Press `A` to see continuation options:
+
+#### Continue
+
+After resolving conflicts:
+1. Stage resolved files with `s`
+2. Press `A` and select **"Continue"**
+
+This runs `git cherry-pick --continue`.
+
+#### Abort
+
+To cancel the cherry-pick:
+1. Press `A` and select **"Abort"**
+
+This runs `git cherry-pick --abort`.
+
+### Cherry-Pick Example
+
+```
+1. You're on branch 'main'
+2. You want a bugfix from branch 'hotfix'
+3. Press 'l' to view the log
+4. Find the commit hash: a1b2c3d
+5. Press 'q' to close log
+6. Press 'A' for cherry-pick
+7. Enter 'a1b2c3d' or select from recent commits
+8. The bugfix is now on main as a new commit
+```
+
+## Revert
+
+Reverting creates a new commit that undoes the changes from a previous commit, preserving history.
+
+Press `v` (lowercase v) in the status buffer to open the revert popup.
+
+You can also use:
+```vim
+:NeomagitRevert
+```
+
+### Starting a Revert
+
+When no revert is in progress:
+
+1. Press `v` to open the popup
+2. Select a commit to revert from:
+   - Recent commits in the log
+   - Enter a commit hash manually
+
+This runs `git revert <commit-hash>`.
+
+A new commit is created that undoes the selected commit's changes.
+
+### Handling Revert in Progress
+
+If conflicts occur, the status buffer shows:
+```
+Operation: revert in progress
+```
+
+Press `v` to see continuation options:
+
+#### Continue
+
+After resolving conflicts:
+1. Stage resolved files with `s`
+2. Press `v` and select **"Continue"**
+
+This runs `git revert --continue`.
+
+#### Abort
+
+To cancel the revert:
+1. Press `v` and select **"Abort"**
+
+This runs `git revert --abort`.
+
+### Revert vs Reset
+
+<Info>
+- **Revert**: Creates a new commit that undoes changes (safe for shared branches)
+- **Reset**: Moves branch pointer backward, removing commits (dangerous for shared branches)
+</Info>
+
+## Reset
+
+Resetting moves your branch pointer to a different commit, optionally changing the index and working tree.
+
+Press `R` (capital R) in the status buffer to open the reset popup.
+
+<Warning>
+Reset operations can discard commits and changes. Be careful, especially with hard reset.
+</Warning>
+
+### Reset Modes
+
+The reset popup offers three modes:
+
+#### Soft Reset
+
+Select **"Soft"** to move the branch pointer but keep all changes staged.
+
+1. Enter target (e.g., `HEAD~1`, `main`, or commit hash)
+2. Changes from reset commits remain staged
+
+This runs `git reset --soft <target>`.
+
+**Use case**: Undo commits but keep changes ready to recommit.
+
+#### Mixed Reset (default)
+
+Select **"Mixed"** to move the branch pointer and unstage changes.
+
+1. Enter target
+2. Changes from reset commits become unstaged
+
+This runs `git reset --mixed <target>`.
+
+**Use case**: Undo commits and unstage changes, but keep them in working tree.
+
+#### Hard Reset
+
+Select **"Hard"** to move the branch pointer and discard all changes.
+
+1. Enter target
+2. Confirm the destructive operation
+3. All changes are discarded
+
+This runs `git reset --hard <target>`.
+
+<Warning>
+Hard reset permanently destroys uncommitted changes. Use with extreme caution.
+</Warning>
+
+**Use case**: Completely discard commits and all uncommitted work.
+
+### Reset Examples
+
+#### Undo Last Commit but Keep Changes
+
+```
+1. Press 'R' for reset popup
+2. Select "Soft"
+3. Enter "HEAD~1" (one commit back)
+4. Last commit is undone
+5. All changes remain staged
+6. Edit and create a better commit
+```
+
+#### Unstage Everything
+
+```
+1. Press 'R' for reset popup
+2. Select "Mixed"
+3. Enter "HEAD" (current commit)
+4. All staged changes become unstaged
+5. Working tree unchanged
+```
+
+#### Discard All Local Changes
+
+```
+1. Press 'R' for reset popup
+2. Select "Hard"
+3. Enter "HEAD" or "origin/main"
+4. Confirm the warning
+5. Working tree matches the target
+6. All uncommitted changes lost
+```
+
+## Log View
+
+Press `l` (lowercase L) in the status buffer to open a full log view.
+
+You can also use:
+```vim
+:NeomagitLog
+```
+
+The log view shows:
+- Commit graph with branches and merges
+- Commit hashes (abbreviated)
+- Decorations (branch names, tags)
+- Commit messages
+- Last 200 commits
+
+This runs `git log --graph --decorate --oneline -n 200`.
+
+Press `q` to close the log buffer.
+
+### Using the Log
+
+The log view helps you:
+- Find commit hashes for cherry-pick, revert, or reset
+- Visualize branch history and relationships
+- See where branches diverged or merged
+- Identify commits for interactive rebase
+
+## Worktree Visibility
+
+Neomagit shows worktree information in the status buffer when you have multiple worktrees configured.
+
+### What are Worktrees?
+
+Git worktrees let you check out multiple branches simultaneously in different directories.
+
+### Status Display
+
+When worktrees exist, the status buffer includes a **"Worktrees"** section showing:
+- Worktree paths
+- Checked out branches in each worktree
+- Commit information
+
+This helps you keep track of parallel work in different worktrees.
+
+### Managing Worktrees
+
+<Info>
+Neomagit displays worktree information. To create or manage worktrees, use Git commands:
+
+```bash
+git worktree add ../feature-branch feature-branch
+git worktree list
+git worktree remove ../feature-branch
+```
+</Info>
+
+## Submodule Visibility
+
+Neomagit shows submodule information in the status buffer when your repository contains submodules.
+
+### What are Submodules?
+
+Git submodules are repositories embedded within another repository, often used for dependencies or shared code.
+
+### Status Display
+
+When submodules exist, the status buffer includes a **"Submodules"** section showing:
+- Submodule paths
+- Current commit in each submodule
+- Modified/uninitialized status
+
+This gives you visibility into submodule state without leaving the main repository view.
+
+### Managing Submodules
+
+<Info>
+Neomagit displays submodule information. To manage submodules, use Git commands:
+
+```bash
+git submodule add <url> <path>
+git submodule update --init
+git submodule update --remote
+git submodule foreach git pull
+```
+
+Or navigate into submodule directories and use Neomagit there.
+</Info>
+
+## Commit Selection Interface
+
+Several operations (cherry-pick, revert, reset, fixup, squash) use Neomagit's commit selection interface:
+
+1. **Recent commits**: Shows commits from the current session's log
+2. **Commit details**: Displays hash and subject line
+3. **Manual entry**: Option to enter any commit hash
+
+### Example Selection Flow
+
+```
+Cherry-pick commit:
+  > a1b2c3d Add user authentication
+    d4e5f6g Update documentation  
+    h7i8j9k Fix validation bug
+    [Enter commit hash manually]
+
+Select with arrow keys and Enter, or choose manual entry
+```
+
+## Operation Status
+
+When operations are in progress, the status buffer shows:
+
+```
+Operation: rebase in progress
+```
+
+or
+
+```
+Operation: cherry-pick in progress
+```
+
+or
+
+```
+Operation: revert in progress
+```
+
+This makes it clear when you're in the middle of a multi-step operation and need to continue or abort.
+
+## Safety and Confirmations
+
+Neomagit prompts for confirmation on destructive operations:
+
+- Hard reset
+- Dropping stashes
+- Clearing all stashes
+- Deleting branches
+- Removing remotes
+
+You can disable confirmations in configuration:
+```lua
+require("neomagit").setup({
+  confirm = {
+    destructive = false,
+  },
+})
+```
+
+## Related Commands
+
+- `:NeomagitCherryPick` - Cherry-pick popup
+- `:NeomagitRevert` - Revert popup  
+- `:NeomagitLog` - Full log view
+- `:Neomagit` - Main status buffer
+- See also: Rebase guide, Commit guide

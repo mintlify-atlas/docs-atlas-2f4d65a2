@@ -1,0 +1,462 @@
+---
+title: Sections
+description: Understanding sections in the Neomagit status buffer
+icon: list-tree
+---
+
+Sections are the primary organizational units in the Neomagit status buffer. Each section groups related items like files, commits, or stashes, and can be folded or unfolded for better navigation.
+
+## What are Sections?
+
+Sections divide the status buffer into logical groups:
+
+- **File sections**: Staged, Unstaged, Untracked, Conflicted files
+- **Commit sections**: Unpulled commits, Unmerged commits, Recent commits
+- **Other sections**: Stashes, Worktrees, Submodules
+
+Each section has:
+- A **header line** showing the section name and item count
+- **Content lines** with the actual items (when unfolded)
+- A **fold state** (folded or unfolded)
+
+## File Sections
+
+The four main file sections correspond to Git's file states:
+
+### Staged Changes
+
+Files added to the Git index, ready to be committed.
+
+**Magit style**:
+```
+Staged changes (2)
+modified     src/config.lua
+new file     src/feature.lua
+```
+
+**Classic style**:
+```
+[-] Staged (2)
+  S src/config.lua
+  S src/feature.lua
+```
+
+Parsed from `git status --porcelain=v1` output in `lua/neomagit/git/parsers.lua:73-118`:
+
+```lua:lua/neomagit/git/parsers.lua
+function M.parse_status_porcelain(text)
+  local out = {
+    branch = { ... },
+    sections = {
+      conflicted = {},
+      staged = {},
+      unstaged = {},
+      untracked = {},
+    },
+  }
+
+  for _, line in ipairs(split_lines(text)) do
+    if #line >= 3 then
+      local xy = line:sub(1, 2)
+      local rest = line:sub(4)
+      local path, orig_path = parse_path(rest)
+      local x = xy:sub(1, 1)  -- index status
+      local y = xy:sub(2, 2)  -- worktree status
+
+      if is_conflict(x, y) then
+        table.insert(out.sections.conflicted, { path = path, code = xy })
+      else
+        if x ~= " " then
+          table.insert(out.sections.staged, { path = path, orig_path = orig_path, code = x })
+        end
+        if y ~= " " then
+          table.insert(out.sections.unstaged, { path = path, orig_path = orig_path, code = y })
+        end
+      end
+    end
+  end
+
+  return out
+end
+```
+
+**Status codes** (from Git porcelain format):
+- `M` - Modified
+- `A` - Added/new file
+- `D` - Deleted
+- `R` - Renamed
+- `C` - Copied
+- `T` - Type changed
+
+In magit style, these codes are converted to words via `lua/neomagit/ui/status.lua:348-368`:
+
+```lua:lua/neomagit/ui/status.lua
+local status_words = {
+  M = "modified",
+  A = "new file",
+  D = "deleted",
+  R = "renamed",
+  C = "copied",
+  U = "unmerged",
+  T = "typechange",
+}
+
+local function file_status_word(section, entry)
+  if section == "untracked" then
+    return "untracked"
+  end
+  if section == "conflicted" then
+    return "unmerged"
+  end
+  local code = tostring(entry and entry.code or "")
+  local letter = code:sub(1, 1)
+  return status_words[letter] or "modified"
+end
+```
+
+### Unstaged Changes
+
+Files modified in the working tree but not yet staged.
+
+**Magit style**:
+```
+Unstaged changes (2)
+modified     README.md
+  @@ -10,0 +11,3 @@ Introduction
+    +This is a new paragraph.
+    +It spans multiple lines.
+    +End of addition.
+deleted      old_script.sh
+```
+
+**Classic style**:
+```
+[-] Unstaged (2)
+  U README.md
+    @@ -10,0 +11,3 @@ Introduction
+      +This is a new paragraph.
+  U old_script.sh
+```
+
+Unstaged sections can show **inline diff hunks** when files are expanded. Hunks are parsed from `git diff --unified=0` in `lua/neomagit/git/parsers.lua:150-194`.
+
+### Untracked Files
+
+Files not tracked by Git.
+
+**Magit style**:
+```
+Untracked files (3)
+untracked    temp.log
+untracked    .cache/
+untracked    node_modules/
+```
+
+**Classic style**:
+```
+[-] Untracked (3)
+  ? temp.log
+  ? .cache/
+  ? node_modules/
+```
+
+Identified by `??` code in porcelain output (line 100 in `parsers.lua`).
+
+### Unmerged Paths (Conflicted)
+
+Files with merge conflicts.
+
+**Magit style**:
+```
+Unmerged paths (1)
+unmerged     src/database.lua
+```
+
+**Classic style**:
+```
+[-] Conflicted (1)
+  ! src/database.lua
+```
+
+Conflicts are detected by the `is_conflict` function in `lua/neomagit/git/parsers.lua:55-63`:
+
+```lua:lua/neomagit/git/parsers.lua
+local function is_conflict(x, y)
+  if x == "U" or y == "U" then
+    return true
+  end
+  if (x == "A" and y == "A") or (x == "D" and y == "D") then
+    return true
+  end
+  return false
+end
+```
+
+Conflict patterns:
+- `UU` - Both modified
+- `AA` - Both added
+- `DD` - Both deleted
+- `AU`, `UA` - Added by one side
+- `DU`, `UD` - Deleted by one side
+
+## Diff Hunks
+
+When staged or unstaged files are unfolded, Neomagit displays **inline diff hunks**:
+
+```
+modified     src/main.lua
+  @@ -15,3 +15,4 @@ function setup()
+    local config = {}
+    config.debug = true
+   +config.verbose = false
+    return config
+```
+
+Hunks are parsed from unified diff format:
+
+```lua:lua/neomagit/git/parsers.lua
+function M.parse_unified_diff(text)
+  local files = {}
+  local current_path
+  local headers = {}
+  local hunks = {}
+  local current_hunk
+
+  for _, line in ipairs(split_lines(text)) do
+    local a_path, b_path = line:match("^diff %-%-git a/(.-) b/(.-)$")
+    if a_path and b_path then
+      flush_file()
+      current_path = b_path ~= "/dev/null" and b_path or a_path
+      table.insert(headers, line)
+    elseif line:sub(1, 2) == "@@" then
+      flush_hunk()
+      current_hunk = {
+        header = line,
+        lines = { line },
+        meta = parse_hunk_header(line),
+      }
+    elseif current_hunk then
+      table.insert(current_hunk.lines, line)
+    end
+  end
+
+  return files
+end
+```
+
+Each hunk has a **patch** property - the full diff text needed to apply/unapply that specific hunk (used for staging/unstaging individual hunks).
+
+## Folding and Unfolding
+
+Press `Tab` on a section header to toggle its fold state.
+
+**Implementation** in `lua/neomagit/ui/status.lua:526-536`:
+
+```lua:lua/neomagit/ui/status.lua
+function M.toggle_fold_under_cursor(session)
+  session = session or state.current()
+  if not session then
+    return
+  end
+  local meta = current_meta(session)
+  if meta and meta.kind == "section" then
+    session.ui.folded[meta.section] = not session.ui.folded[meta.section]
+    M.render(session)
+  end
+end
+```
+
+**Default fold states** are defined in `lua/neomagit/state/session.lua:17-30`:
+
+```lua:lua/neomagit/state/session.lua
+ui = {
+  folded = {
+    conflicted = false,
+    staged = false,
+    unstaged = false,
+    untracked = false,
+    unpulled_upstream = true,
+    unmerged_upstream = true,
+    unpulled_push = true,
+    unmerged_push = true,
+    stashes = true,
+    recent = true,
+    worktrees = true,
+    submodules = true,
+  },
+  help_open = false,
+}
+```
+
+**File sections** start unfolded, while **commit/stash sections** start folded by default.
+
+## Section Markers and Counts
+
+Each section header shows the item count in parentheses.
+
+**Magit style**:
+```
+Unstaged changes (5)
+Staged changes (0)
+```
+
+**Classic style**:
+```
+[-] Unstaged (5)
+[+] Staged (0)
+```
+
+Markers:
+- `[-]` or empty - Section is unfolded
+- `[+]` - Section is folded
+
+The count comes from `#entries` when rendering sections.
+
+## Tracking Sections
+
+**Unpulled** and **Unmerged** commit sections show branch divergence:
+
+```
+Unpulled from origin/main (3)
+  1. a3f9d2e Fix typo in README
+  2. b7e4c1a Update dependencies
+  3. c2d8f5b Add new feature
+
+Unmerged into origin/main (1)
+  1. d9e3a7f Local commit not pushed
+```
+
+These are generated from:
+- `git log ..@{upstream}` - Commits in upstream not in HEAD (unpulled)
+- `git log @{upstream}..` - Commits in HEAD not in upstream (unmerged)
+
+Built in `lua/neomagit/git/status.lua:111-141`:
+
+```lua:lua/neomagit/git/status.lua
+local function build_tracking_sections(branch, header, results)
+  local sections = {}
+  local merge_ref = trim(header and header.merge and header.merge.ref or "")
+  if merge_ref == "" then
+    merge_ref = trim(branch and branch.upstream or "")
+  end
+  local push_ref = trim(header and header.push and header.push.ref or "")
+
+  local function push_section(key, title, commits)
+    if #commits == 0 then
+      return
+    end
+    table.insert(sections, {
+      key = key,
+      title = title,
+      commits = commits,
+    })
+  end
+
+  if merge_ref ~= "" then
+    push_section("unpulled_upstream", "Unpulled from " .. merge_ref, parse_oneline_result(results.unpulled_upstream))
+    push_section("unmerged_upstream", "Unmerged into " .. merge_ref, parse_oneline_result(results.unmerged_upstream))
+  end
+
+  if push_ref ~= "" and push_ref ~= merge_ref then
+    push_section("unpulled_push", "Unpulled from " .. push_ref, parse_oneline_result(results.unpulled_push))
+    push_section("unmerged_push", "Unmerged into " .. push_ref, parse_oneline_result(results.unmerged_push))
+  end
+
+  return sections
+end
+```
+
+## Stash Section
+
+Displays saved stashes:
+
+```
+Stashes (2)
+  1. stash@{0} WIP on main: feature work
+  2. stash@{1} index on main: experiments
+```
+
+Parsed from `git stash list` in `lua/neomagit/git/parsers.lua:196-205`:
+
+```lua:lua/neomagit/git/parsers.lua
+function M.parse_stash_list(text)
+  local stashes = {}
+  for _, line in ipairs(split_lines(text)) do
+    local ref, subject = line:match("^(stash@{%d+}):%s*(.*)$")
+    if ref then
+      table.insert(stashes, { ref = ref, subject = subject })
+    end
+  end
+  return stashes
+end
+```
+
+## Worktree Section
+
+Displays Git worktrees (multiple working directories):
+
+```
+Worktrees (2)
+  1. /home/user/project [main]
+  2. /home/user/project-hotfix [hotfix]
+```
+
+Parsed from `git worktree list --porcelain` in `lua/neomagit/git/parsers.lua:218-240`.
+
+## Submodule Section
+
+Displays Git submodules:
+
+```
+Submodules (1)
+  1. - lib/external a1b2c3d
+```
+
+State indicators:
+- ` ` (space) - Submodule is up to date
+- `-` - Submodule is not initialized
+- `+` - Submodule has uncommitted changes
+- `U` - Submodule has merge conflicts
+
+Parsed from `git submodule status --recursive` in `lua/neomagit/git/parsers.lua:242-252`.
+
+## Section Actions
+
+Actions you can perform depend on what section the cursor is in:
+
+<AccordionGroup>
+  <Accordion title="Unstaged/Untracked Files">
+    - `s` - Stage the file or hunk under cursor
+    - `x` - Discard changes (requires confirmation)
+  </Accordion>
+
+  <Accordion title="Staged Files">
+    - `u` - Unstage the file or hunk under cursor
+    - `x` - Discard staged changes (must unstage first)
+  </Accordion>
+
+  <Accordion title="Conflicted Files">
+    - `s` - Stage resolved conflict
+    - `u` - Unstage file
+  </Accordion>
+
+  <Accordion title="Stashes">
+    - `z` - Open stash popup (apply, pop, drop, etc.)
+    - Cursor on stash enables quick selection
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+  Press `Tab` on section headers to quickly hide sections you don't need, keeping your view focused on what matters.
+</Tip>
+
+## Related Topics
+
+<CardGroup cols={2}>
+  <Card title="Status Buffer" icon="window" href="/concepts/status-buffer">
+    Learn about the overall status buffer structure and navigation
+  </Card>
+  <Card title="Workflows" icon="diagram-project" href="/concepts/workflows">
+    See sections in action with common Git workflows
+  </Card>
+</CardGroup>

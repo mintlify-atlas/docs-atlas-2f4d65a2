@@ -1,0 +1,334 @@
+---
+title: Branch Management
+description: Create, switch, rename, and delete branches with Neomagit
+---
+
+Neomagit provides comprehensive branch management capabilities directly from the status buffer.
+
+## Branch Popup
+
+Press `b` to open the branch popup with all branch operations.
+
+<Steps>
+  <Step title="Open branch popup">
+    From the Neomagit status buffer, press `b` to open the branch action menu.
+  </Step>
+
+  <Step title="Select action">
+    Choose from:
+    - **Create branch**: Create and switch to a new branch
+    - **Switch branch**: Switch to an existing branch
+    - **Delete branch**: Delete a local branch
+    - **Rename branch**: Rename a local branch
+  </Step>
+
+  <Step title="Complete action">
+    Follow the prompts to complete your selected action.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:506
+function M.branch_popup()
+  local items = {
+    { label = "Create branch", action = "create" },
+    { label = "Switch branch", action = "switch" },
+    { label = "Delete branch", action = "delete" },
+    { label = "Rename branch", action = "rename" },
+  }
+  -- ...
+end
+```
+
+## Create New Branch
+
+Create a new branch and switch to it immediately.
+
+<Steps>
+  <Step title="Open branch popup">
+    Press `b` from the status buffer.
+  </Step>
+
+  <Step title="Select Create">
+    Choose "Create branch" from the menu.
+  </Step>
+
+  <Step title="Enter branch name">
+    Type the name for your new branch (e.g., `feature/user-auth`).
+  </Step>
+
+  <Step title="Branch created">
+    The new branch is created and checked out. The status buffer updates to show the new branch.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:524
+if choice.action == "create" then
+  transient.input("New branch name: ", "", function(name)
+    if name and name ~= "" then
+      run_serial(session, { "switch", "-c", name }, nil, "Switched to new branch " .. name)
+    end
+  end)
+end
+```
+
+Example:
+```bash
+# Before: on main
+Head:   main abc123 Latest commit
+
+# After creating "feature/user-auth"
+Head:   feature/user-auth abc123 Latest commit
+```
+
+## Switch Branches
+
+Switch between existing branches quickly.
+
+<Steps>
+  <Step title="Open branch popup">
+    Press `b` to open the branch menu.
+  </Step>
+
+  <Step title="Select Switch">
+    Choose "Switch branch" from the menu.
+  </Step>
+
+  <Step title="Choose branch">
+    Select a branch from the list of local branches.
+  </Step>
+
+  <Step title="Switched">
+    You're now on the selected branch. The status buffer updates to reflect the new branch state.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:543
+if choice.action == "switch" then
+  run_serial(session, { "switch", branch }, nil, "Switched to " .. branch)
+end
+```
+
+### Branch List
+
+Neomagit retrieves all local branches sorted alphabetically:
+
+```lua
+-- Implementation from actions/core.lua:97
+function list_local_branches(session, cb)
+  runner.run(session.context, { "branch", "--format=%(refname:short)" }, nil, function(res)
+    local branches = {}
+    for _, line in ipairs(split_lines(res.stdout)) do
+      table.insert(branches, line)
+    end
+    table.sort(branches)
+    cb(branches)
+  end)
+end
+```
+
+## Rename Branch
+
+Rename any local branch.
+
+<Steps>
+  <Step title="Open rename">
+    Press `b` and select "Rename branch".
+  </Step>
+
+  <Step title="Select branch">
+    Choose the branch you want to rename from the list.
+  </Step>
+
+  <Step title="Enter new name">
+    Type the new branch name.
+  </Step>
+
+  <Step title="Branch renamed">
+    The branch is renamed. If it was the current branch, the status buffer updates immediately.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:550
+elseif choice.action == "rename" then
+  transient.input("Rename " .. branch .. " to: ", "", function(new_name)
+    if new_name and new_name ~= "" then
+      run_serial(session, { "branch", "-m", branch, new_name }, nil, "Renamed branch to " .. new_name)
+    end
+  end)
+end
+```
+
+Example:
+```bash
+# Rename "feature/old-name" to "feature/new-name"
+git branch -m feature/old-name feature/new-name
+```
+
+## Delete Branch
+
+<Warning>
+  Deleting a branch is permanent. Neomagit will ask for confirmation before deleting.
+</Warning>
+
+Delete a local branch that you no longer need.
+
+<Steps>
+  <Step title="Open delete">
+    Press `b` and select "Delete branch".
+  </Step>
+
+  <Step title="Select branch">
+    Choose the branch to delete from the list.
+  </Step>
+
+  <Step title="Confirm deletion">
+    Confirm the deletion when prompted.
+  </Step>
+
+  <Step title="Branch deleted">
+    The branch is removed from your local repository.
+  </Step>
+</Steps>
+
+```lua
+-- Implementation from actions/core.lua:545
+elseif choice.action == "delete" then
+  if not require_confirm("Delete branch " .. branch .. "?") then
+    return
+  end
+  run_serial(session, { "branch", "-d", branch }, nil, "Deleted branch " .. branch)
+end
+```
+
+Neomagit uses `git branch -d` which will fail if the branch has unmerged changes. To force delete, you would need to use the Git command directly with `-D`.
+
+## Current Branch Info
+
+The status buffer always shows your current branch in the header:
+
+```
+Head:   feature/user-auth abc123 Add authentication module
+Merge:  origin/feature/user-auth abc123 Add authentication module
+```
+
+- **Head**: Your current local branch
+- **Merge**: The upstream tracking branch (if configured)
+- **Push**: The push target (if different from merge)
+
+```lua
+-- Implementation from actions/core.lua:151
+function current_branch(session)
+  local branch = session.snapshot and session.snapshot.branch or {}
+  return branch.head or "HEAD"
+end
+```
+
+## Upstream Tracking
+
+When you create a branch or push for the first time, you may need to set an upstream branch. This is handled by the push/pull operations (see [Remotes guide](/guides/remotes)).
+
+The status buffer shows tracking information:
+
+```lua
+-- From status.lua rendering
+local branch = snapshot.branch or {}
+local ahead = tonumber(branch.ahead or 0)
+local behind = tonumber(branch.behind or 0)
+local upstream = branch.upstream and (" -> " .. branch.upstream) or ""
+```
+
+Example display:
+```
+Head:   feature/new-api
+Merge:  origin/feature/new-api [ahead 2, behind 1]
+```
+
+This shows:
+- You're 2 commits ahead of the upstream
+- You're 1 commit behind the upstream
+- You need to pull and merge/rebase before pushing
+
+## Branch Selection Interface
+
+The branch selector provides a user-friendly interface:
+
+<Steps>
+  <Step title="Sorted list">
+    Branches are displayed in alphabetical order for easy navigation.
+  </Step>
+
+  <Step title="Visual selection">
+    Use arrow keys or Vim motions to select a branch.
+  </Step>
+
+  <Step title="Confirmation">
+    Press Enter to confirm your selection.
+  </Step>
+</Steps>
+
+## Keybindings Reference
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `b` | Branch popup | Open branch management menu |
+
+## Common Workflows
+
+### Feature Branch Workflow
+
+<Steps>
+  <Step title="Create feature branch">
+    `b` → Create branch → `feature/my-feature`
+  </Step>
+
+  <Step title="Make changes and commit">
+    Edit files, stage with `s`, commit with `C`
+  </Step>
+
+  <Step title="Push to remote">
+    `P` to push (see [Remotes guide](/guides/remotes))
+  </Step>
+
+  <Step title="Switch back to main">
+    `b` → Switch branch → `main`
+  </Step>
+
+  <Step title="Delete feature branch">
+    After merging, `b` → Delete branch → `feature/my-feature`
+  </Step>
+</Steps>
+
+### Hotfix Workflow
+
+<Steps>
+  <Step title="Switch to main">
+    `b` → Switch → `main`
+  </Step>
+
+  <Step title="Create hotfix branch">
+    `b` → Create → `hotfix/critical-bug`
+  </Step>
+
+  <Step title="Make fix and commit">
+    Fix the bug, stage, and commit
+  </Step>
+
+  <Step title="Push and deploy">
+    Push the hotfix branch for deployment
+  </Step>
+</Steps>
+
+## Tips
+
+<Card title="Branch Naming Conventions" icon="tag">
+  Use descriptive prefixes for clarity:
+  - `feature/` - New features
+  - `bugfix/` - Bug fixes
+  - `hotfix/` - Urgent production fixes
+  - `refactor/` - Code refactoring
+  - `docs/` - Documentation changes
+</Card>
